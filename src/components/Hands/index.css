@@ -1,0 +1,32 @@
+.gradient-box {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: auto;
+    position: relative;
+    box-sizing: border-box;
+    padding: 5px;
+    border: 5px;
+    color: #FFF;
+    background: #000;
+    background-clip: padding-box;
+    border: solid 5px transparent;
+    border-radius: 100%;
+    width: 60px;
+    height: 60px;
+}
+
+.gradient-box:before {
+    content: '';
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: -1;
+    margin: -5px;
+    /* !importanté */
+    border-radius: inherit;
+    /* !importanté */
+    background: linear-gradient(to right, red, orange);
+}
