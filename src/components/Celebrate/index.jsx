@@ -34,7 +34,7 @@ const Celebrate = () => {
         position: "absolute",
         pointerEvents: "none",
         width: "100%",
-        height: "50%",
+        height: "60%",
         top: 0,
         left: 0
     };

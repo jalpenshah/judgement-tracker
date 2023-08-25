@@ -39,6 +39,10 @@ const EndGame = () => {
             consolidatedRecord[plyr] = {
               player: plyr,
               score: consolidatedRecord[plyr].score + game[plyr].score,
+              winCount:
+                consolidatedRecord[plyr].winCount + game[plyr].won ? 1 : 0,
+              loseCount:
+                consolidatedRecord[plyr].loseCount + !game[plyr].won ? 1 : 0,
               winScore:
                 consolidatedRecord[plyr].winScore +
                 (game[plyr].won ? game[plyr].score : 0),
@@ -50,6 +54,8 @@ const EndGame = () => {
             consolidatedRecord[plyr] = {
               player: plyr,
               score: game[plyr].score,
+              winCount: game[plyr].won ? 1 : 0,
+              loseCount: !game[plyr].won ? 1 : 0,
               winScore: game[plyr].won ? game[plyr].score : 0,
               loseScore: !game[plyr].won ? game[plyr].score : 0,
             };
@@ -100,24 +106,24 @@ const EndGame = () => {
       )}
       <Table verticalSpacing="md">
         <thead>
-          <tr>
+          <tr className="wordwrap">
             <th>Name</th>
             <th>Score</th>
             <th>Rank</th>
-            <th>Win Score</th>
-            <th>Lost Score</th>
+            <th>Win/Lose Count</th>
+            <th>Win/Lose Score</th>
           </tr>
         </thead>
         <tbody>
           {consolidatedResult &&
             consolidatedResult.map((player, index) => {
               return (
-                <tr key={index}>
+                <tr key={index} className="wordwrap">
                   <td>{player.player}</td>
                   <td>{player.score}</td>
                   <td>{player.rank}</td>
-                  <td>{player.winScore}</td>
-                  <td>{player.loseScore}</td>
+                  <td>{player.winCount}/{player.loseCount}</td>
+                  <td>{player.winScore}/{player.loseScore}</td>
                 </tr>
               );
             })}
