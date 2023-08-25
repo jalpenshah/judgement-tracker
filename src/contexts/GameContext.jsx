@@ -26,9 +26,33 @@ export const GameProvider = ({ children }) => {
         currentFirstPlayer: null,
         currentLastPlayer: null,
     };
-    const [setup, setSetup] = useState(initialSetup);
-    const [play, setPlay] = useState(initialPlay);
+    const fetchLocalStoredData = (key) => {
+        const stringValue = localStorage.getItem(key);
+        if (stringValue) {
+            try {
+                return JSON.parse(stringValue);
+            } catch (e) {
+                return null;
+            }
+        } else {
+            return null;
+        }
+    }
+    const [setup, setSetup] = useState(fetchLocalStoredData('setup') || initialSetup);
+    const [play, setPlay] = useState(fetchLocalStoredData('play') || initialPlay);
     const [history, setHistory] = useState({});
+
+    useEffect(() => {
+        if (setup) {
+            localStorage.setItem('setup', JSON.stringify(setup))
+        }
+    }, [setup]);
+
+    useEffect(() => {
+        if (play) {
+            localStorage.setItem('play', JSON.stringify(play))
+        }
+    }, [play]);
 
     useEffect(() => {
         if (play.players.length > 0) {
