@@ -1,30 +1,30 @@
 .header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    flex-grow: inherit;
-    padding: 0.8rem;
-    height: 5rem;
-    box-shadow: 0 -9px 10px 5px rgba(0, 0, 0, 0.5);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-grow: inherit;
+  padding: 0.8rem;
+  height: 5rem;
+  box-shadow: 0 -9px 10px 5px rgba(0, 0, 0, 0.5);
 }
 .header a {
-    height: 100%;
-    cursor: pointer;
+  height: 100%;
+  cursor: pointer;
 }
 .brand {
-    display: flex;
-    align-items: center;
-    height: 100%;
+  display: flex;
+  align-items: center;
+  height: 100%;
 }
 .brand h1 {
-    padding-left: 1rem;
-    font-size: 1.5rem;
-    font-weight: 400;
-    text-decoration: none;
+  padding-left: 1rem;
+  font-size: 1.5rem;
+  font-weight: 400;
+  text-decoration: none;
 }
 .logo {
-    height: 100%;
+  height: 80%;
 }
 .theme-icon {
-    cursor: pointer;
+  cursor: pointer;
 }

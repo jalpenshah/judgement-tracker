@@ -1,41 +1,50 @@
 .calls {
-    width: 3rem;
-    height: 3rem;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    cursor: pointer;
+  width: 3rem;
+  height: 3rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  border-width: 0px !important;
+  border-radius: 10px;
+  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.3);
 }
 
 .hands-header {
-    padding: 10px;
-    text-align: center;
+  padding: 10px;
+  text-align: center;
 }
 
 .calls.selected {
-    background-color: #4c8d5a;
+  background-color: #4c8d5a;
+  color: white;
 }
 .calls.disabled {
-    background-image: linear-gradient(to right, #e43a15 0%, #e65245  51%, #e43a15  100%);
-    cursor: not-allowed;
+  background-image: linear-gradient(
+    to right,
+    rgba(228, 58, 21, 0.6) 0%,
+    rgba(230, 82, 69, 0.6) 51%,
+    rgba(228, 58, 21, 0.6) 100%
+  );
+  cursor: not-allowed;
+  color: white;
 }
 
 .game-info {
-    display: flex;
+  display: flex;
 }
 
-.game-info h6 {
-    margin: 0.5rem;
-    padding: 1px 5px;
-    border: 1px solid gray;
-    border-radius: 5px;
-    margin: 10px 5px;
-    align-items: center;
-    display: flex;
-    font-size: 1.0rem;
-    font-weight: 400;
+.game-info div {
+  margin: 0.5rem;
+  padding: 1px 5px;
+  border: 1px solid gray;
+  border-radius: 5px;
+  margin: 10px 5px;
+  font-size: 1rem;
+  font-weight: 400;
+  text-align: center;
 }
 .game-info h6 svg {
-    width: 20px;
-    padding-left: 5px;
+  width: 20px;
+  padding-left: 5px;
 }

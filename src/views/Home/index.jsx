@@ -23,8 +23,8 @@ const Home = () => {
 
     return (
         <div className="home-page">
-            <a className='button' style={{border: '3px solid', borderImageSlice:'1', borderImageSource: btnBgClr}} onClick={() => navigateToStart()}><span>Start</span></a>
-            <a className='button' style={{border: '3px solid', borderImageSlice:'1', borderImageSource: btnBgClr}} onClick={() => navigateToSetup()}><span>Setup</span></a>
+            <a className='button' style={{ border: '3px solid', borderImageSlice: '1', borderImageSource: btnBgClr }} onClick={() => navigateToStart()}><span>Start</span></a>
+            <a className='button' style={{ border: '3px solid', borderImageSlice: '1', borderImageSource: btnBgClr }} onClick={() => navigateToSetup()}><span>Setup</span></a>
         </div>
     )
 }

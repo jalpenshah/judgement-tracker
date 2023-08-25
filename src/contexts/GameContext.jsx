@@ -1,6 +1,6 @@
 import React, { createContext, useContext } from 'react';
 import { useState, useEffect } from 'react';
-import { defaultMaxGameSet, defaultNegativeMultiplier, defaultTrumps } from '../utils/constants';
+import { defaultMaxGameSet, defaultNegativeMultiplier, defaultTrumps, defaultPacks } from '../utils/constants';
 
 export const GameContext = createContext();
 
@@ -10,6 +10,7 @@ export const GameProvider = ({ children }) => {
         players: [],
         negativeMultiplier: defaultNegativeMultiplier,
         trumps: defaultTrumps,
+        noOfPacks: defaultPacks,
         maxGamesSet: defaultMaxGameSet,
     }
     const initialPlay = {
@@ -33,7 +34,7 @@ export const GameProvider = ({ children }) => {
         if (play.players.length > 0) {
             setPlay({
                 ...play,
-                maxNoOfCards: Math.floor(52 / play.players.length)
+                maxNoOfCards: Math.floor(setup.noOfPacks * 52 / play.players.length)
             })
         }
     }, [play.players])
@@ -139,6 +140,7 @@ export const GameProvider = ({ children }) => {
     }
 
     const initiateGame = () => {
+        setTrumpIndex(-1)
         setPlay(initialPlay)
     }
 

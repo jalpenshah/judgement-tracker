@@ -1,29 +1,29 @@
 /* width */
 ::-webkit-scrollbar {
-    width: 5px;
+  width: 5px;
 }
 
 /* Handle */
 ::-webkit-scrollbar-thumb {
-    background: #888;
+  background: #888;
 }
 
 .margin-vertical {
-    margin: 0.5rem 0;
+  margin: 0.5rem 0;
 }
 
 .margin-vertical-4 {
-    margin: 1.5rem 0;
+  margin: 1.5rem 0;
 }
 
 .font-size-4 {
-    font-size: 1.3rem;
+  font-size: 1.3rem;
 }
 
 .font-size-3 {
-    font-size: 1.1rem;
+  font-size: 1.1rem;
 }
 
 .mantine-Carousel-controls {
-    opacity: 0;
+  opacity: 1;
 }

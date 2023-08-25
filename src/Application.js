@@ -12,10 +12,22 @@ import SetupPlayers from './views/SetupPlayers';
 import Game from './views/Game';
 import EndGame from './views/EndGame';
 
+const resolver = () => ({
+  variables: {
+    '--mantine-color-black': 'rgb(51, 51, 51)',
+  },
+});
+
 const Application = () => {
   const [theme, setTheme] = useState(themes.dark);
   return (
-    <MantineProvider withGlobalStyles withCSSVariables withNormalizeCSS theme={{ colorScheme: theme }}>
+    <MantineProvider
+      withGlobalStyles
+      withCSSVariables
+      withNormalizeCSS
+      cssVariablesResolver={resolver}
+      theme={{ colorScheme: theme }}
+    >
       <MobileContainer>
         <BrowserRouter>
           <Header theme={theme} setTheme={setTheme}></Header>
@@ -32,8 +44,8 @@ const Application = () => {
           </GameProvider>
         </BrowserRouter>
       </MobileContainer>
-    </MantineProvider >
+    </MantineProvider>
   );
-}
+};
 
 export default Application;
