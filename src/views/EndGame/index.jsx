@@ -5,6 +5,7 @@ import { Flex, Table, Title, Group, Button } from '@mantine/core';
 import { useGameContent } from '../../contexts/GameContext';
 import GradientText from '../../components/GradientText';
 import Celebrate from '../../components/Celebrate';
+import { makeCommaSeparatedString } from '../../utils/utils';
 
 const EndGame = () => {
   const navigate = useNavigate();
@@ -40,9 +41,9 @@ const EndGame = () => {
               player: plyr,
               score: consolidatedRecord[plyr].score + game[plyr].score,
               winCount:
-                consolidatedRecord[plyr].winCount + game[plyr].won ? 1 : 0,
+                consolidatedRecord[plyr].winCount + (game[plyr].won ? 1 : 0),
               loseCount:
-                consolidatedRecord[plyr].loseCount + !game[plyr].won ? 1 : 0,
+                consolidatedRecord[plyr].loseCount + (!game[plyr].won ? 1 : 0),
               winScore:
                 consolidatedRecord[plyr].winScore +
                 (game[plyr].won ? game[plyr].score : 0),
@@ -62,7 +63,6 @@ const EndGame = () => {
           }
         });
       });
-      console.log('Consolidated', consolidatedRecord);
       // Sort based on score and set in setConsolidatedResult
       try {
         const sorted = Object.keys(consolidatedRecord)
@@ -79,7 +79,6 @@ const EndGame = () => {
             sorted[i].rank = sorted[i - 1].rank + 1;
           }
         }
-        console.log(sorted);
         setConsolidatedResult(sorted);
       } catch (e) {
         // alert('Score', JSON.stringify(consolidatedRecord));
@@ -96,10 +95,10 @@ const EndGame = () => {
           {play.games.filter((game) => Object.keys(game).length > 0).length}
         </h3>
       </Flex>
-      {consolidatedResult && consolidatedResult[0] && (
+      {consolidatedResult && consolidatedResult.length > 0 && (
         <Flex>
           <GradientText style={{ fontSize: '1.4rem', fontWeight: 600 }}>
-            Winner: {consolidatedResult[0].player}
+            Winner: {makeCommaSeparatedString(consolidatedResult.filter(result => result.rank === 1).map(winner => winner.player))}
           </GradientText>
           <Celebrate />
         </Flex>

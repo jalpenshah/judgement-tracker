@@ -11,7 +11,7 @@
 }
 
 .hands-header {
-  padding: 10px;
+  padding: 5px;
   text-align: center;
 }
 
@@ -20,12 +20,7 @@
   color: white;
 }
 .calls.disabled {
-  background-image: linear-gradient(
-    to right,
-    rgba(228, 58, 21, 0.6) 0%,
-    rgba(230, 82, 69, 0.6) 51%,
-    rgba(228, 58, 21, 0.6) 100%
-  );
+  background-image: linear-gradient(to right, rgba(228, 58, 21, 0.6) 0%, rgba(230, 82, 69, 0.6) 51%, rgba(228, 58, 21, 0.6) 100%);
   cursor: not-allowed;
   color: white;
 }
@@ -47,4 +42,32 @@
 .game-info h6 svg {
   width: 20px;
   padding-left: 5px;
+}
+
+.lock-screen {
+  font-size: 1.2rem;
+  display: flex;
+  margin-right: 10px;
+  cursor: pointer;
+}
+
+.lockscreen-btns {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  justify-content: center;
+  align-items: center;
+  height: 100%;
+}
+
+.lockscreen-btns button {
+  width: 50%;
+  height: 50px;
+  font-size: 1.3rem;
+}
+
+.lockscreen-icon {
+  height: 2.25rem;
+  position: absolute;
+  right: 20px;
 }

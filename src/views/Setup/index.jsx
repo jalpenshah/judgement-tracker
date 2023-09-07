@@ -107,6 +107,15 @@ const Setup = () => {
   return (
     <div className="setup-page">
       <h1 className="content-header">Setup</h1>
+      <NavLink to={'/'}>
+        <Button
+          variant="light"
+          leftIcon={<UilPrevious />}
+          className="margin-vertical-4 font-size-3"
+        >
+          Back
+        </Button>
+      </NavLink>
       <Accordion
         variant="separated"
         transitionDuration={400}
@@ -277,22 +286,12 @@ const Setup = () => {
               className="margin-vertical"
               value={noOfPacks}
               onChange={(e) =>
-                /^[1-9]{1}$/.test(e.target.value) &&
                 setNoOfPacks(e.target.value)
               }
             />
           </Accordion.Panel>
         </Accordion.Item>
       </Accordion>
-      <NavLink to={'/'}>
-        <Button
-          variant="light"
-          leftIcon={<UilPrevious />}
-          className="margin-vertical-4 font-size-3"
-        >
-          Back
-        </Button>
-      </NavLink>
     </div>
   );
 };

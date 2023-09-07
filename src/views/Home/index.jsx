@@ -4,6 +4,7 @@ import './index.css';
 import { useMantineTheme } from '@mantine/core';
 import { useGameContent } from '../../contexts/GameContext';
 import { getRandomColorBasedOnTheme } from "../../utils/colors";
+import GradientText from "../../components/GradientText"
 
 const Home = () => {
     const theme = useMantineTheme();
@@ -23,13 +24,13 @@ const Home = () => {
         navigate('/game')
     }
 
-    const btnBgClr = `linear-gradient(to left, ${getRandomColorBasedOnTheme(theme)}, ${getRandomColorBasedOnTheme(theme)})`
+    const btnBgClr = () => `linear-gradient(to left, ${getRandomColorBasedOnTheme(theme.colorScheme)}, ${getRandomColorBasedOnTheme(theme.colorScheme)})`
 
     return (
         <div className="home-page">
-            <a className='button' style={{ border: '3px solid', borderImageSlice: '1', borderImageSource: btnBgClr }} onClick={() => navigateToStart()}><span>Start</span></a>
-            <a className='button' style={{ border: '3px solid', borderImageSlice: '1', borderImageSource: btnBgClr }} onClick={() => navigateToSetup()}><span>Setup</span></a>
-            <a className='button' style={{ border: '3px solid', borderImageSlice: '1', borderImageSource: btnBgClr }} onClick={() => navigateToGame()}><span>Continue</span></a>
+            <button className='button' style={{ border: '2px solid', borderImageSlice: '1', borderImageSource: btnBgClr() }} onClick={() => navigateToSetup()}><GradientText style={{ fontSize: '2rem' }}>Setup</GradientText></button>
+            <button className='button' style={{ border: '2px solid', borderImageSlice: '1', borderImageSource: btnBgClr() }} onClick={() => navigateToStart()}><GradientText style={{ fontSize: '2rem' }}>Start</GradientText></button>
+            <button className='button' style={{ border: '2px solid', borderImageSlice: '1', borderImageSource: btnBgClr() }} onClick={() => navigateToGame()}><GradientText style={{ fontSize: '2rem' }}>Continue</GradientText></button>
         </div>
     )
 }

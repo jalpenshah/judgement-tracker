@@ -1,20 +1,18 @@
 .home-page {
-    height: inherit;
-    display: flex;
-    align-items: center;
-    flex-direction: column;
-    justify-content: center;
+  height: inherit;
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  justify-content: center;
 }
 .button {
-    width: 80%;
-    height: 100px;
-    cursor: pointer;
-    margin: 0.4rem;
-    border: 1px solid gray;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-}
-.button span{
-    font-size: 2rem;
+  width: 80%;
+  height: 100px;
+  cursor: pointer;
+  margin: 0.4rem;
+  border: 1px solid gray;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
 }

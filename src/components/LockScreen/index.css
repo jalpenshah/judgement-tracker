@@ -1,0 +1,343 @@
+.fullscreen {
+  overflow: hidden;
+  width: 100%;
+  height: 80vh;
+  position: relative;
+}
+
+.fullscreen-container {
+  height: 95%;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  position: absolute;
+}
+
+.wrapper-images {
+  display: flex;
+  flex-direction: column;
+  height: 150vh;
+  justify-content: center;
+  left: 100%;
+  position: absolute;
+  top: 50%;
+  opacity: 0.8;
+  transform: translate3d(-50%, -50%, 0) rotatey(10deg) rotateX(-10deg);
+}
+
+.images-line {
+  opacity: 0.2;
+  -webkit-animation: runner 150s linear infinite;
+  animation: runner 150s linear infinite;
+  display: flex;
+  transform: translateX(0%) translateY(-30%);
+}
+.images-line:nth-child(even) {
+  -webkit-animation-duration: calc(150s * 1.5);
+  animation-duration: calc(150s * 1.5);
+}
+.images-line .line {
+  background-position: 50% 50%;
+  background-size: cover;
+  flex: none;
+  height: 29vh;
+  margin: clamp(5px, 1vw, 10px);
+  width: 20vh;
+  position: relative;
+  transition: ease-in-out all 0.3s;
+  border-radius: 1rem;
+  border: 1px solid rgba(255, 0, 0, 0.8);
+}
+.images-line .line .img {
+  position: absolute;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
+  top: 0;
+  left: 0;
+  background-position: 50% 50%;
+  background-size: cover;
+  transition: ease-in-out all 0.3s;
+  overflow: hidden;
+  border-radius: 1rem;
+}
+.images-line .line:hover .img {
+  cursor: pointer;
+  transform: scale(1.1) translatez(0px);
+}
+.images-line .line:hover:after {
+  filter: blur(35px) opacity(0.8);
+}
+.images-line .line:after {
+  content: '';
+  background: inherit;
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  top: 3vh;
+  position: absolute;
+  background-size: cover;
+  z-index: -1;
+  transition: ease-in-out all 0.3s;
+  filter: blur(25px) opacity(0.8);
+}
+
+@-webkit-keyframes runner {
+  to {
+    transform: translateX(-10.4%) translateY(-30%);
+  }
+}
+
+@keyframes runner {
+  to {
+    transform: translateX(-150.4%) translateY(-30%);
+  }
+}
+
+/* Cards */
+.cards-row {
+  opacity: 0.3;
+  display: flex;
+  flex-direction: row;
+  overflow: hidden;
+  min-height: 230px;
+}
+
+.card {
+  min-width: 150px;
+  max-width: 150px;
+  height: 210px;
+  padding: 1em;
+  margin: 1em 0.5em;
+  background-color: white;
+  border-radius: 0.5em;
+  box-shadow: 0.2em 0.2em 1.2em rgba(0, 0, 0, 0.1);
+  position: relative;
+  color: var(--color);
+}
+
+.card::before,
+.card::after {
+  flex: 1 auto;
+  display: block;
+  content: var(--card);
+  padding: 0 0.1em;
+  font-weight: bold;
+  font-size: 1.8em;
+  letter-spacing: -0.15em;
+  width: 100%;
+}
+
+.card::before {
+  height: 100%;
+}
+
+.card::after {
+  --translateX: 0.1em;
+  position: absolute;
+  bottom: calc(1em / 2);
+  width: calc(100% - 1em);
+  height: 50%;
+  transform: rotate(180deg) translateX(var(--translateX));
+}
+
+.card[suit='heart'] {
+  --imageSuit: url('../../assets/images/hearts.png');
+  --color: red;
+}
+
+.card[suit='diamond'] {
+  --imageSuit: url('../../assets/images/diamonds.png');
+  --color: red;
+}
+
+.card[suit='spade'] {
+  --imageSuit: url('../../assets/images/spades.png');
+  --color: #000;
+}
+
+.card[suit='club'] {
+  --imageSuit: url('../../assets/images/clubs.png');
+  --color: #000;
+}
+
+.card[card='A'] {
+  --card: 'A';
+}
+.card[card='A']::before {
+  background-image: var(--imageSuit), var(--imageSuit);
+  background-size: 0.8em, 1.5em;
+  background-repeat: no-repeat;
+  background-position: left 0.1em top 1.2em, center 2.6em;
+}
+.card[card='A']::after {
+  background-image: var(--imageSuit);
+  background-size: 0.8em;
+  background-repeat: no-repeat;
+  background-position: left 0.1em top 1.2em;
+}
+
+.card[card='2'] {
+  --card: '2';
+}
+.card[card='2']::before,
+.card[card='2']::after {
+  background-image: var(--imageSuit), var(--imageSuit);
+  background-size: 0.8em, 1em;
+  background-repeat: no-repeat;
+  background-position: left 1.2em, center 0.5em;
+}
+
+.card[card='3'] {
+  --card: '3';
+}
+.card[card='3']::before {
+  background-image: var(--imageSuit), var(--imageSuit), var(--imageSuit);
+  background-size: 0.8em, 1em, 1em;
+  background-repeat: no-repeat;
+  background-position: left 1.2em, center 0.5em, center 2.9em;
+}
+.card[card='3']::after {
+  background-image: var(--imageSuit), var(--imageSuit);
+  background-size: 0.8em, 1em;
+  background-repeat: no-repeat;
+  background-position: left 1.2em, center 0.5em;
+}
+
+.card[card='4'] {
+  --card: '4';
+}
+.card[card='4']::before,
+.card[card='4']::after {
+  background-image: var(--imageSuit), var(--imageSuit), var(--imageSuit);
+  background-size: 0.8em, 1em, 1em;
+  background-repeat: no-repeat;
+  background-position: left 1.2em, top 0.5em left 0.9em, top 0.5em right 0.9em;
+}
+
+.card[card='5'] {
+  --card: '5';
+}
+.card[card='5']::before {
+  background-image: var(--imageSuit), var(--imageSuit), var(--imageSuit), var(--imageSuit);
+  background-size: 0.8em, 1em, 1em, 1em;
+  background-repeat: no-repeat;
+  background-position: left 1.2em, top 0.5em left 0.9em, top 0.5em right 0.9em, center 2.9em;
+}
+.card[card='5']::after {
+  background-image: var(--imageSuit), var(--imageSuit), var(--imageSuit);
+  background-size: 0.8em, 1em, 1em;
+  background-repeat: no-repeat;
+  background-position: left 1.2em, top 0.5em left 0.9em, top 0.5em right 0.9em;
+}
+
+.card[card='6'] {
+  --card: '6';
+}
+.card[card='6']::before {
+  background-image: var(--imageSuit), var(--imageSuit), var(--imageSuit), var(--imageSuit), var(--imageSuit);
+  background-size: 0.8em, 1em, 1em, 1em, 1em;
+  background-repeat: no-repeat;
+  background-position: left 1.2em, top 0.5em left 0.9em, top 0.5em right 0.9em, top 2.9em left 0.9em, top 2.9em right 0.9em;
+}
+.card[card='6']::after {
+  background-image: var(--imageSuit), var(--imageSuit), var(--imageSuit);
+  background-size: 0.8em, 1em, 1em;
+  background-repeat: no-repeat;
+  background-position: left 1.2em, top 0.5em left 0.9em, top 0.5em right 0.9em;
+}
+
+.card[card='7'] {
+  --card: '7';
+}
+.card[card='7']::before {
+  background-image: var(--imageSuit), var(--imageSuit), var(--imageSuit), var(--imageSuit), var(--imageSuit), var(--imageSuit);
+  background-size: 0.8em, 1em, 1em, 1em, 1em, 1em;
+  background-repeat: no-repeat;
+  background-position: left 1.2em, top 0.5em left 0.9em, top 0.5em right 0.9em, top 2.9em left 0.9em, top 2.9em right 0.9em, top 1.6em center;
+}
+.card[card='7']::after {
+  background-image: var(--imageSuit), var(--imageSuit), var(--imageSuit);
+  background-size: 0.8em, 1em, 1em;
+  background-repeat: no-repeat;
+  background-position: left 1.2em, top 0.5em left 0.9em, top 0.5em right 0.9em;
+}
+
+.card[card='8'] {
+  --card: '8';
+}
+.card[card='8']::before {
+  background-image: var(--imageSuit), var(--imageSuit), var(--imageSuit), var(--imageSuit), var(--imageSuit), var(--imageSuit);
+  background-size: 0.8em, 1em, 1em, 1em, 1em, 1em;
+  background-repeat: no-repeat;
+  background-position: left 1.2em, top 0.5em left 0.9em, top 0.5em right 0.9em, top 2.9em left 0.9em, top 2.9em right 0.9em, top 1.6em center;
+}
+.card[card='8']::after {
+  background-image: var(--imageSuit), var(--imageSuit), var(--imageSuit), var(--imageSuit);
+  background-size: 0.8em, 1em, 1em, 1em;
+  background-repeat: no-repeat;
+  background-position: left 1.2em, top 0.5em left 0.9em, top 0.5em right 0.9em, top 1.6em center;
+}
+
+.card[card='9'] {
+  --card: '9';
+}
+.card[card='9']::before {
+  background-image: var(--imageSuit), var(--imageSuit), var(--imageSuit), var(--imageSuit), var(--imageSuit), var(--imageSuit);
+  background-size: 0.8em, 1em, 1em, 1em, 1em, 1em;
+  background-repeat: no-repeat;
+  background-position: left 1.2em, top 0.5em left 0.9em, top 0.5em right 0.9em, top 2.1em left 0.85em, top 2.1em right 0.9em, top 2.9em center;
+}
+.card[card='9']::after {
+  background-image: var(--imageSuit), var(--imageSuit), var(--imageSuit), var(--imageSuit), var(--imageSuit);
+  background-size: 0.8em, 1em, 1em, 1em, 1em;
+  background-repeat: no-repeat;
+  background-position: left 1.2em, top 0.5em left 0.9em, top 0.5em right 0.9em, top 2.1em left 0.85em, top 2.1em right 0.9em;
+}
+
+.card[card='10'] {
+  --card: '10';
+}
+.card[card='10']::before,
+.card[card='10']::after {
+  text-indent: -0.2em;
+  background-image: var(--imageSuit), var(--imageSuit), var(--imageSuit), var(--imageSuit), var(--imageSuit), var(--imageSuit);
+  background-size: 0.8em, 1em, 1em, 1em, 1em, 1em;
+  background-repeat: no-repeat;
+  background-position: left 1.2em, top 0.5em left 0.9em, top 0.5em right 0.9em, top 2.1em left 0.85em, top 2.1em right 0.9em, top 1.2em center;
+}
+
+.card[card='J'] {
+  --card: 'J';
+}
+
+.card[card='Q'] {
+  --card: 'Q';
+}
+
+.card[card='K'] {
+  --card: 'K';
+}
+
+.card[card='J']::before,
+.card[card='Q']::before,
+.card[card='K']::before {
+  background-image: var(--imageSuit), var(--imageSuit);
+  background-size: 0.8em, 1.5em;
+  background-repeat: no-repeat;
+  background-position: left 0.1em top 1.2em, center 2.6em;
+}
+.card[card='J']::after,
+.card[card='Q']::after,
+.card[card='K']::after {
+  background-image: var(--imageSuit);
+  background-size: 0.8em;
+  background-repeat: no-repeat;
+  background-position: left 1.2em;
+}
+
+.card[card='Q'],
+.card[card='K'] {
+  text-indent: -0.2em;
+}

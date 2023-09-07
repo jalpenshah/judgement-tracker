@@ -4,7 +4,7 @@ import { StrictModeDroppable } from '../../components/Droppable'
 import { useNavigate } from 'react-router-dom';
 import './index.css';
 import { useDisclosure } from '@mantine/hooks';
-import { Button, Input, Modal, Notification, Table, Alert } from '@mantine/core';
+import { Text, Button, Input, Modal, Notification, Table, Alert } from '@mantine/core';
 import { UilPlusCircle, UilAlignCenterV, UilTrashAlt, UilPlayCircle, UilExclamationTriangle } from '@iconscout/react-unicons';
 import { useGameContent } from "../../contexts/GameContext";
 
@@ -18,7 +18,7 @@ const SetupPlayers = () => {
     const [players, setPlayers] = useState()
 
     useEffect(() => {
-        if(setup) {
+        if (setup) {
             setPlayers(setup.players)
             setPlay({
                 ...play,
@@ -127,6 +127,7 @@ const SetupPlayers = () => {
                     onKeyDown={(e) => e.key === "Enter" && addPlayer()} />
                 <Button variant='light' leftIcon={<UilPlusCircle />} onClick={() => addPlayer()}>Add</Button>
             </Modal>
+            <Text>Playing with {setup.noOfPacks} pack of cards</Text>
             {
                 play.players && play.players.length > 0 &&
                 <Button variant='light' leftIcon={<UilPlayCircle />} onClick={() => playGame()} className='play-game-btn margin-vertical-4'>Play</Button>
