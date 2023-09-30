@@ -12,14 +12,11 @@ import Clubs from '../../assets/images/clubs.png';
 import CutTrump from '../../assets/images/cut.png';
 import { useGameContent } from '../../contexts/GameContext';
 import { getRandomColorBasedOnTheme } from '../../utils/colors';
-import { playAudio } from '../../utils/utils';
 import LockScreen from '../../components/LockScreen';
 
 const Game = () => {
     const navigate = useNavigate();
     const theme = useMantineTheme();
-    var allow = new Audio('/click.mp3');
-    var reject = new Audio('/keyboard.mp3');
     const { play, setPlay, newGame } = useGameContent();
     const [lastPlayerCompulsory, setLastPlayerCompulsory] = useState();
     const [gameInfoModal, setGameInfoModal] = useState(false);
@@ -89,21 +86,18 @@ const Game = () => {
 
     const showCardFromName = (trump, size) => {
         const cards = {
-            Hearts: <img src={Hearts} alt="hearts" style={{ width: '40px' }} />,
-            Spades: <img src={Spades} alt="spades" style={{ width: '40px' }} />,
-            Diamonds: <img src={Diamonds} alt="diamonds" style={{ width: '40px' }} />,
-            Clubs: <img src={Clubs} alt="clubs" style={{ width: '40px' }} />,
-            Cut: <img src={CutTrump} alt="clubs" style={{ width: '40px' }} />,
+            Hearts: <img src={Hearts} alt="hearts" style={{ width: size ? size : '40px' }} />,
+            Spades: <img src={Spades} alt="spades" style={{ width: size ? size : '40px' }} />,
+            Diamonds: <img src={Diamonds} alt="diamonds" style={{ width: size ? size : '40px' }} />,
+            Clubs: <img src={Clubs} alt="clubs" style={{ width: size ? size : '40px' }} />,
+            Cut: <img src={CutTrump} alt="clubs" style={{ width: size ? size : '40px' }} />,
         };
         return cards.hasOwnProperty(trump) ? cards[trump] : trump;
     };
 
     const handlePlayerHandClick = (player, lastPlayer, play, i) => {
         if (!(player === lastPlayer && lastPlayerCompulsory === play.currentNoOfCards - i)) {
-            playAudio(allow);
             selectHandForPlayer(play.currentNoOfCards - i, player);
-        } else {
-            playAudio(reject);
         }
     };
 

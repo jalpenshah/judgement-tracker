@@ -147,7 +147,10 @@ export const GameProvider = ({ children }) => {
                 won: true,
                 score: 0,
                 judged: false,
-                gameNo: 0
+                gameNo: 0,
+                lastPlayer: play.players[newIndex] === lplayer,
+                trump: setup.trumps[currentTrumpIndex],
+                cards: nextCard,
             }
         }
         setPlay({
@@ -155,7 +158,7 @@ export const GameProvider = ({ children }) => {
             currentGameNo: play.currentGameNo + 1,
             currentNoOfCards: nextCard,
             increaseCards: increase,
-            games: [...play.games, currentGame],
+            games: Object.keys(currentGame).length > 0 ? [...play.games, currentGame] : [],
             currentGame: playerStat,
             currentTrump: setup.trumps[currentTrumpIndex],
             currentFirstPlayer: fplayer,

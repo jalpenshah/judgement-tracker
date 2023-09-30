@@ -1,15 +1,21 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import './index.css';
-import { Flex, Table, Title, Group, Button } from '@mantine/core';
+import { Flex, Table, Title, Group, Button, useMantineTheme } from '@mantine/core';
 import { useGameContent } from '../../contexts/GameContext';
 import GradientText from '../../components/GradientText';
 import Celebrate from '../../components/Celebrate';
 import { makeCommaSeparatedString } from '../../utils/utils';
+import Hearts from '../../assets/images/hearts.png';
+import Spades from '../../assets/images/spades.png';
+import Diamonds from '../../assets/images/diamonds.png';
+import Clubs from '../../assets/images/clubs.png';
+import CutTrump from '../../assets/images/cut.png';
 
 const EndGame = () => {
   const navigate = useNavigate();
   const { play } = useGameContent();
+  const theme = useMantineTheme();
   const [consolidatedResult, setConsolidatedResult] = useState([]);
 
   useEffect(() => {
@@ -86,6 +92,17 @@ const EndGame = () => {
     }
   }, [play.games]);
 
+  const showCardFromName = (trump, size) => {
+    const cards = {
+        Hearts: <img src={Hearts} alt="hearts" style={{ width: size ? size : '40px' }} />,
+        Spades: <img src={Spades} alt="spades" style={{ width: size ? size : '40px' }} />,
+        Diamonds: <img src={Diamonds} alt="diamonds" style={{ width: size ? size : '40px' }} />,
+        Clubs: <img src={Clubs} alt="clubs" style={{ width: size ? size : '40px' }} />,
+        Cut: <img src={CutTrump} alt="clubs" style={{ width: size ? size : '40px' }} />,
+    };
+    return cards.hasOwnProperty(trump) ? cards[trump] : trump;
+};
+
   return (
     <div className="end-page">
       <Flex align={'center'} justify={'space-between'}>
@@ -132,6 +149,42 @@ const EndGame = () => {
         <Button onClick={() => navigate('/game')}>Back</Button>
         <Button onClick={() => navigate('/')}>Home</Button>
       </Group>
+      <Flex mt="1.5rem" direction='column' style={{overflowX: 'auto'}}>
+      <GradientText style={{ fontSize: '1.4rem', fontWeight: 600 }} order={4} ta="center">Scorecard</GradientText>
+      <div className='table-wrapper'>
+        <Table id="sticky" verticalSpacing="sm">
+          <thead>
+            <tr>
+              <th style={{background: theme.colorScheme === 'dark' ? '#1A1B1E' : 'white'}}>Player</th>
+              {play.games.map((game, index) => (
+                <th key={index} style={{fontSize: '14px', textAlign: 'center'}}>
+                  <div>#{game[Object.keys(game)[0]].gameNo}</div>
+                  <div>{showCardFromName(game[Object.keys(game)[0]].trump, '20px')}</div>
+                  <div>Cards: {game[Object.keys(game)[0]].cards}</div>
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+          {
+            play.players.map((player) => (
+              <tr key={player}>
+                <td key={player} style={{borderBottom: '1px solid', background: theme.colorScheme === 'dark' ? '#1A1B1E' : 'white'}}>{player}</td>
+                {
+                  play.games.map((game, index) => (
+                    <td key={index} style={{color: theme.colorScheme === 'dark' ? 'rgb(193, 194, 197)' : 'white', textAlign: 'center', background: game[player].won ? 'rgb(30 100 51)' : 'rgb(146 0 7)'}}>
+                      <div>{game[player].score}</div>
+                      <div>({game[player].hands})</div>
+                    </td>
+                  ))
+                }
+              </tr>
+            ))
+          }
+          </tbody>
+        </Table>
+      </div>
+      </Flex>
     </div>
   );
 };

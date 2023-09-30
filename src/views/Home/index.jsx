@@ -9,7 +9,7 @@ import GradientText from "../../components/GradientText"
 const Home = () => {
     const theme = useMantineTheme();
     const navigate = useNavigate();
-    const { initiateGame } = useGameContent()
+    const { play, initiateGame } = useGameContent()
 
     const navigateToSetup = () => {
         navigate('/setup')
@@ -30,7 +30,9 @@ const Home = () => {
         <div className="home-page">
             <button className='button' style={{ border: '2px solid', borderImageSlice: '1', borderImageSource: btnBgClr() }} onClick={() => navigateToSetup()}><GradientText style={{ fontSize: '2rem' }}>Setup</GradientText></button>
             <button className='button' style={{ border: '2px solid', borderImageSlice: '1', borderImageSource: btnBgClr() }} onClick={() => navigateToStart()}><GradientText style={{ fontSize: '2rem' }}>Start</GradientText></button>
-            <button className='button' style={{ border: '2px solid', borderImageSlice: '1', borderImageSource: btnBgClr() }} onClick={() => navigateToGame()}><GradientText style={{ fontSize: '2rem' }}>Continue</GradientText></button>
+            {play && play.games && play.games.length > 0 && 
+                <button className='button' style={{ border: '2px solid', borderImageSlice: '1', borderImageSource: btnBgClr() }} onClick={() => navigateToGame()}><GradientText style={{ fontSize: '2rem' }}>Continue</GradientText></button>
+            }
         </div>
     )
 }

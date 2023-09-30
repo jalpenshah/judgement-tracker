@@ -4,3 +4,10 @@
   padding: 0.8rem 0.25rem !important;
   max-width: 75px;
 }
+
+.table-wrapper th:first-child,
+.table-wrapper td:first-child {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+}
