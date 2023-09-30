@@ -185,6 +185,21 @@ const Setup = () => {
             </Modal>
           </Accordion.Panel>
         </Accordion.Item>
+        <Accordion.Item value="no-of-packs">
+          <Accordion.Control>No of Packs</Accordion.Control>
+          <Accordion.Panel>
+            <Notification title="Info">
+              Total number of pack of cards used to play the game
+            </Notification>
+            <Input
+              className="margin-vertical"
+              value={noOfPacks}
+              onChange={(e) =>
+                setNoOfPacks(e.target.value)
+              }
+            />
+          </Accordion.Panel>
+        </Accordion.Item>
         <Accordion.Item value="trumps">
           <Accordion.Control>Trumps</Accordion.Control>
           <Accordion.Panel>
@@ -272,21 +287,6 @@ const Setup = () => {
               onChange={(e) =>
                 /^[1-9]{0,1}$/.test(e.target.value) &&
                 setMaxGamesSet(e.target.value)
-              }
-            />
-          </Accordion.Panel>
-        </Accordion.Item>
-        <Accordion.Item value="no-of-packs">
-          <Accordion.Control>No of Packs</Accordion.Control>
-          <Accordion.Panel>
-            <Notification title="Info">
-              Total number of pack of cards used to play the game
-            </Notification>
-            <Input
-              className="margin-vertical"
-              value={noOfPacks}
-              onChange={(e) =>
-                setNoOfPacks(e.target.value)
               }
             />
           </Accordion.Panel>

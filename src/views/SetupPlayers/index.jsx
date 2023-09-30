@@ -1,12 +1,14 @@
 import React, { useState, useEffect } from 'react';
 import { DragDropContext, Draggable } from 'react-beautiful-dnd';
 import { StrictModeDroppable } from '../../components/Droppable'
+import GradientText from '../../components/GradientText';
 import { useNavigate } from 'react-router-dom';
 import './index.css';
 import { useDisclosure } from '@mantine/hooks';
 import { Text, Button, Input, Modal, Notification, Table, Alert } from '@mantine/core';
 import { UilPlusCircle, UilAlignCenterV, UilTrashAlt, UilPlayCircle, UilExclamationTriangle } from '@iconscout/react-unicons';
 import { useGameContent } from "../../contexts/GameContext";
+import { defaultTrumps } from '../../utils/constants';
 
 const SetupPlayers = () => {
     const [opened, { open: openModal, close: closeModal }] = useDisclosure(false);
@@ -14,6 +16,8 @@ const SetupPlayers = () => {
     const { setup, play, setPlay, newGame } = useGameContent()
 
     const [valid, setValid] = useState(true)
+    const [allTrumps, setAllTrumps] = useState(true)
+
     const [player, setPlayer] = useState('')
     const [players, setPlayers] = useState()
 
@@ -24,6 +28,7 @@ const SetupPlayers = () => {
                 ...play,
                 maxGamesSet: setup.maxGamesSet
             })
+            setAllTrumps(setup.trumps.length === defaultTrumps.length)
         }
     }, [setup])
 
@@ -80,6 +85,15 @@ const SetupPlayers = () => {
                     Please add atleast 3 players to start game!
                 </Alert>
             }
+
+            <Alert className='margin-vertical' variant="light" color="blue" title="Note">
+                <Text><li>Playing with {setup.noOfPacks} pack of cards</li></Text>
+                {!allTrumps && <div><li>
+                    You have selected only below trumps to play the game! Go to Setup page, if you wish to update!
+                    <div style={{ fontWeight: 600 }}><GradientText>{setup.trumps.join(', ')}</GradientText></div>
+                </li></div>
+                }
+            </Alert>
             <Button variant='light' leftIcon={<UilPlusCircle />} onClick={openModal}>Player</Button>
             {play.players && play.players.length > 0 &&
                 <DragDropContext onDragEnd={onDragEnd}>
@@ -127,7 +141,7 @@ const SetupPlayers = () => {
                     onKeyDown={(e) => e.key === "Enter" && addPlayer()} />
                 <Button variant='light' leftIcon={<UilPlusCircle />} onClick={() => addPlayer()}>Add</Button>
             </Modal>
-            <Text>Playing with {setup.noOfPacks} pack of cards</Text>
+
             {
                 play.players && play.players.length > 0 &&
                 <Button variant='light' leftIcon={<UilPlayCircle />} onClick={() => playGame()} className='play-game-btn margin-vertical-4'>Play</Button>
