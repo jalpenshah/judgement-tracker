@@ -4,6 +4,7 @@ export const themes = {
 };
 export const defaultTrumps = ['Hearts', 'Spades', 'Diamonds', 'Clubs', 'Cut'];
 export const defaultNegativeMultiplier = -10;
+export const defaultPositiveFormula = '10*x';
 export const defaultMaxGameSet = 2;
 export const defaultPacks = 1;
 

@@ -24,6 +24,7 @@ import { useGameContent } from '../../contexts/GameContext';
 import {
   defaultMaxGameSet,
   defaultNegativeMultiplier,
+  defaultPositiveFormula,
   defaultTrumps,
   defaultPacks,
 } from '../../utils/constants';
@@ -38,6 +39,9 @@ const Setup = () => {
   const [negativeMultiplier, setNegativeMultiplier] = useState(
     defaultNegativeMultiplier
   );
+  const [positiveFormula, setPositiveFormula] = useState(
+    defaultPositiveFormula
+  )
   const [maxGamesSet, setMaxGamesSet] = useState(defaultMaxGameSet);
   const [noOfPacks, setNoOfPacks] = useState(defaultPacks);
   const [trumps, setTrumps] = useState(defaultTrumps);
@@ -45,6 +49,7 @@ const Setup = () => {
   useEffect(() => {
     setPlayers(setup.players);
     setNegativeMultiplier(setup.negativeMultiplier);
+    setPositiveFormula(setup.positiveFormula);
     setTrumps(setup.trumps);
     setNoOfPacks(setup.noOfPacks);
   }, [setup]);
@@ -60,6 +65,12 @@ const Setup = () => {
       negativeMultiplier: negativeMultiplier,
     });
   }, [negativeMultiplier, setSetup, setup]);
+  useEffect(() => {
+    setSetup({
+      ...setup,
+      positiveFormula: positiveFormula,
+    });
+  }, [positiveFormula, setSetup, setup]);
   useEffect(() => {
     setSetup({
       ...setup,
@@ -270,6 +281,24 @@ const Setup = () => {
               onChange={(e) =>
                 /^-?[0-9]*$/.test(e.target.value) &&
                 setNegativeMultiplier(e.target.value)
+              }
+            />
+          </Accordion.Panel>
+        </Accordion.Item>
+        <Accordion.Item value="positive-score">
+          <Accordion.Control>Positive Score Formula</Accordion.Control>
+          <Accordion.Panel>
+            <Notification title="Info">
+              This value will be used to calculate the winning score. 'x' should be the value of the hands won in the game.
+              For eg. 10*x will result in 20, if the player said 2 hands and won. Similarly, 10+x will result in 13, if the player said 3 hands and won.
+            </Notification>
+            <Input
+              className="margin-vertical"
+              value={positiveFormula}
+              onChange={(e) =>
+                e.target.value.includes('x') &&
+                /^[x0-9+\-*/]+$/.test(e.target.value) &&
+                setPositiveFormula(e.target.value)
               }
             />
           </Accordion.Panel>

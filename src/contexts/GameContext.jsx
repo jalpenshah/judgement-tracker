@@ -1,6 +1,6 @@
 import React, { createContext, useContext } from 'react';
 import { useState, useEffect } from 'react';
-import { defaultMaxGameSet, defaultNegativeMultiplier, defaultTrumps, defaultPacks } from '../utils/constants';
+import { defaultMaxGameSet, defaultNegativeMultiplier, defaultPositiveFormula, defaultTrumps, defaultPacks } from '../utils/constants';
 
 export const GameContext = createContext();
 
@@ -9,6 +9,7 @@ export const GameProvider = ({ children }) => {
     const initialSetup = {
         players: [],
         negativeMultiplier: defaultNegativeMultiplier,
+        positiveFormula: defaultPositiveFormula,
         trumps: defaultTrumps,
         noOfPacks: defaultPacks,
         maxGamesSet: defaultMaxGameSet,
@@ -41,9 +42,24 @@ export const GameProvider = ({ children }) => {
     const [setup, setSetup] = useState(fetchLocalStoredData('setup') || initialSetup);
     const [play, setPlay] = useState(fetchLocalStoredData('play') || initialPlay);
     const [history, setHistory] = useState({});
+    const calculateWinningScore = (hands) => {
+        console.log('pos', setup.positiveFormula)
+        try {
+            const formula = setup.positiveFormula.replaceAll('x', hands);
+            // eslint-disable-next-line no-eval
+            const value = eval(formula);
+            return typeof value === 'number' ? value : hands * 10;
+        } catch (error) {
+            console.error('Formula invalid, considering 10x as default');
+            return hands * 10
+        }
+    }
 
     useEffect(() => {
         if (setup) {
+            if (!setup.positiveFormula) {
+                setup.positiveFormula = defaultPositiveFormula;
+            }
             localStorage.setItem('setup', JSON.stringify(setup))
         }
     }, [setup]);
@@ -133,8 +149,9 @@ export const GameProvider = ({ children }) => {
         const negativeMultiplier = setup.negativeMultiplier;
         for (var updatePlayer of Object.keys(play.currentGame)) {
             const plyr = play.currentGame[updatePlayer]
-            play.currentGame[updatePlayer].score = plyr.won ? ((plyr.hands === 0) ? 10 : plyr.hands * 10) : ((plyr.hands === 0) ? negativeMultiplier : plyr.hands * negativeMultiplier)
-            play.currentGame[updatePlayer].gameNo = play.currentGameNo
+            play.currentGame[updatePlayer].score = plyr.won ? ((plyr.hands === 0) ? 10 : calculateWinningScore(plyr.hands))
+                : ((plyr.hands === 0) ? negativeMultiplier : plyr.hands * negativeMultiplier);
+            play.currentGame[updatePlayer].gameNo = play.currentGameNo;
         }
         const currentTrumpIndex = (trumpIndex === setup.trumps.length - 1) ? 0 : trumpIndex + 1
         setTrumpIndex(currentTrumpIndex)
