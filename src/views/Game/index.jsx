@@ -4,14 +4,16 @@ import './index.css';
 import { Carousel } from '@mantine/carousel';
 import { useMediaQuery } from '@mantine/hooks';
 import { ActionIcon, Avatar, Badge, Button, Card, Group, Modal, Switch, Text, Title, Tooltip, useMantineTheme } from '@mantine/core';
-import { UilStopCircle, UilCheckCircle, UilTimesCircle, UilPlay, UilLock, UilInfoCircle, UilTimes, UilArrowRight, UilMicrophone } from '@iconscout/react-unicons';
+import { UilStopCircle, UilCheckCircle, UilTimesCircle, UilPlay, UilLock, UilInfoCircle, UilTimes, UilArrowRight, UilMicrophone, UilHistory } from '@iconscout/react-unicons';
 import { useGameContent } from '../../contexts/GameContext';
 import LockScreen from '../../components/LockScreen';
 import TrumpIcon from '../../components/TrumpIcon';
 import usePersistentState from '../../hooks/usePersistentState';
 import VoicePanel from '../../components/VoicePanel';
+import EditRoundModal from '../../components/EditRoundModal';
 import useVoiceGame from '../../voice/useVoiceGame';
 import { isVoiceSupported } from '../../voice/useSpeech';
+import { defaultWakeWord } from '../../utils/constants';
 
 const defaultUi = { gameNo: null, locked: false, resultOpen: false, slide: 0 };
 const normalizeUi = (stored) => ({ ...defaultUi, ...(stored && typeof stored === 'object' ? stored : {}) });
@@ -35,6 +37,7 @@ const Game = () => {
     const { setup, play, setPlay, newGame } = useGameContent();
     const [gameInfoModal, setGameInfoModal] = useState(false);
     const [endGameModal, setEndGameModal] = useState(false);
+    const [editRoundModal, setEditRoundModal] = useState(false);
     const emblaRef = useRef(null);
 
     // Lock screen, result dialog and carousel position are persisted per round, so switching apps
@@ -117,6 +120,7 @@ const Game = () => {
     const voice = useVoiceGame({
         lang: setup.voiceLang,
         speakPrompts: setup.voiceSpeak,
+        wakeWord: setup.voiceWakeWordEnabled ? setup.voiceWakeWord.trim() || defaultWakeWord : '',
         play,
         resultsOpen: openEnterScoreModal,
         locked: openLockModal,
@@ -161,11 +165,20 @@ const Game = () => {
                             </Title>
                         </div>
                     </Group>
-                    <Tooltip label="Round details" withinPortal>
-                        <ActionIcon variant="default" size="lg" aria-label="Round details" onClick={() => setGameInfoModal(true)}>
-                            <UilInfoCircle size={20} />
-                        </ActionIcon>
-                    </Tooltip>
+                    <Group spacing="xs" noWrap>
+                        {play.games.length > 0 && (
+                            <Tooltip label="Fix previous rounds" withinPortal>
+                                <ActionIcon variant="default" size="lg" aria-label="Fix previous rounds" onClick={() => setEditRoundModal(true)}>
+                                    <UilHistory size={20} />
+                                </ActionIcon>
+                            </Tooltip>
+                        )}
+                        <Tooltip label="Round details" withinPortal>
+                            <ActionIcon variant="default" size="lg" aria-label="Round details" onClick={() => setGameInfoModal(true)}>
+                                <UilInfoCircle size={20} />
+                            </ActionIcon>
+                        </Tooltip>
+                    </Group>
                 </Group>
                 <div className="round-stats">
                     <Stat label="Leads" value={play.currentFirstPlayer} />
@@ -335,7 +348,7 @@ const Game = () => {
                         {voiceHint && (
                             <Group spacing={6} noWrap position="center" className="voice-hint">
                                 <UilMicrophone size={16} />
-                                <Text size="sm">Say “results” when the round is over</Text>
+                                <Text size="sm">Say “{voice.wakeWord ? `${voice.wakeWord}, results` : 'results'}” when the round is over</Text>
                             </Group>
                         )}
                         <Button size="lg" leftIcon={<UilPlay size={18} />} disabled={!canPlay} onClick={openResults}>
@@ -386,6 +399,8 @@ const Game = () => {
                     Next round
                 </Button>
             </Modal>
+
+            <EditRoundModal opened={editRoundModal} onClose={() => setEditRoundModal(false)} />
 
             <Modal opened={endGameModal} onClose={() => setEndGameModal(false)} title={<Text fw={700}>End the game?</Text>}>
                 <Text>You’ll see the final scoreboard. You can still come back to this round from there.</Text>

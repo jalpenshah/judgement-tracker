@@ -1,13 +1,14 @@
-import React, { useMemo, useEffect } from 'react';
+import React, { useMemo, useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import './index.css';
 import { Button, Card, Group, Text, ThemeIcon, Title } from '@mantine/core';
-import { UilTrophy, UilArrowLeft, UilHome } from '@iconscout/react-unicons';
+import { UilTrophy, UilArrowLeft, UilHome, UilPen } from '@iconscout/react-unicons';
 import { useGameContent } from '../../contexts/GameContext';
 import GradientText from '../../components/GradientText';
 import Celebrate from '../../components/Celebrate';
 import PageHeader from '../../components/PageHeader';
 import TrumpIcon from '../../components/TrumpIcon';
+import EditRoundModal from '../../components/EditRoundModal';
 import { makeCommaSeparatedString } from '../../utils/utils';
 
 const consolidate = (games) => {
@@ -38,6 +39,7 @@ const consolidate = (games) => {
 const EndGame = () => {
     const navigate = useNavigate();
     const { play } = useGameContent();
+    const [editing, setEditing] = useState(null);
 
     useEffect(() => {
         if (play.players.length === 0) {
@@ -117,9 +119,12 @@ const EndGame = () => {
                     </Card>
 
                     <Card p={0}>
-                        <Title order={4} px="lg" pt="lg" pb="sm">
-                            Scorecard
-                        </Title>
+                        <Group position="apart" px="lg" pt="lg" pb="sm" spacing="xs">
+                            <Title order={4}>Scorecard</Title>
+                            <Text size="xs" color="dimmed">
+                                Tap a round to fix a mistake
+                            </Text>
+                        </Group>
                         <div className="table-wrapper">
                             <table className="scorecard">
                                 <thead>
@@ -127,13 +132,17 @@ const EndGame = () => {
                                         <th className="sticky-col">Player</th>
                                         {games.map((game, index) => {
                                             const round = game[Object.keys(game)[0]];
+                                            const edited = Object.values(game).some((stats) => stats.edited);
                                             return (
                                                 <th key={index}>
-                                                    <div className="round-head">
-                                                        <span>#{round.gameNo}</span>
+                                                    <button type="button" className="round-head" aria-label={`Fix round ${round.gameNo}`} onClick={() => setEditing(round.gameNo)}>
+                                                        <span>
+                                                            #{round.gameNo}
+                                                            {edited && <UilPen size={10} className="round-edited" aria-label="edited" />}
+                                                        </span>
                                                         <TrumpIcon trump={round.trump} size={18} />
                                                         <span className="round-cards">{round.cards}c</span>
-                                                    </div>
+                                                    </button>
                                                 </th>
                                             );
                                         })}
@@ -146,7 +155,7 @@ const EndGame = () => {
                                             <td className="sticky-col">{player}</td>
                                             {games.map((game, index) =>
                                                 game[player] ? (
-                                                    <td key={index} className={game[player].won ? 'is-won' : 'is-lost'}>
+                                                    <td key={index} className={`is-editable ${game[player].won ? 'is-won' : 'is-lost'}`} onClick={() => setEditing(game[player].gameNo)}>
                                                         <div className="cell-score">{game[player].score}</div>
                                                         <div className="cell-bid">bid {game[player].hands}</div>
                                                     </td>
@@ -161,6 +170,7 @@ const EndGame = () => {
                             </table>
                         </div>
                     </Card>
+                    <EditRoundModal opened={editing !== null} initialGameNo={editing} onClose={() => setEditing(null)} />
                 </>
             )}
         </div>

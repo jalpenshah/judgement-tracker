@@ -4,6 +4,7 @@ import { MantineProvider } from '@mantine/core';
 import { MemoryRouter } from 'react-router-dom';
 import { GameProvider, useGameContent } from './GameContext';
 import Setup from '../views/Setup';
+import EndGame from '../views/EndGame';
 import { availableTrumps, defaultTrumps } from '../utils/constants';
 
 const wrapper = ({ children }) => (
@@ -64,4 +65,39 @@ test('No Trump can be enabled, reordered and played after restoring setup', asyn
     act(() => resumed.current.newGame());
     expect(resumed.current.play.currentTrump).toBe('Cut');
     expect(resumed.current.play.games[1].Alice.trump).toBe('No Trump');
+});
+
+test('a finished round can be corrected from the scoreboard and is re-scored', async () => {
+    const { result, unmount } = renderHook(() => useGameContent(), { wrapper });
+    act(() => result.current.startGame(['Alice', 'Bob', 'Carol']));
+    act(() => result.current.newGame());
+    act(() => result.current.newGame());
+    unmount();
+
+    render(<EndGame />, { wrapper });
+    fireEvent.click(screen.getByRole('button', { name: 'Fix round 1' }));
+    const save = await screen.findByRole('button', { name: 'Save changes' });
+    expect(save.disabled).toBe(true);
+    fireEvent.click(screen.getByRole('button', { name: "Raise Bob's bid" }));
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Alice made their bid' }));
+    fireEvent.click(save);
+
+    await waitFor(() => expect(JSON.parse(localStorage.getItem('play')).games[0].Alice.edited).toBe(true));
+    const [first, second] = JSON.parse(localStorage.getItem('play')).games;
+    expect(first.Alice).toMatchObject({ hands: 0, won: false, score: -10, edited: true });
+    expect(first.Bob).toMatchObject({ hands: 1, won: true, score: 10, edited: true });
+    expect(first.Carol).toMatchObject({ hands: 0, won: true, score: 10 });
+    expect(first.Carol.edited).toBeUndefined();
+    expect(second.Alice).toMatchObject({ won: true, score: 10 });
+});
+
+test('the earlier default wake word follows the current default, custom ones are kept', () => {
+    localStorage.setItem('setup', JSON.stringify({ voiceWakeWord: 'Computer' }));
+    const { result, unmount } = renderHook(() => useGameContent(), { wrapper });
+    expect(result.current.setup.voiceWakeWord).toBe('');
+    unmount();
+
+    localStorage.setItem('setup', JSON.stringify({ voiceWakeWord: 'Hey Judge' }));
+    const { result: custom } = renderHook(() => useGameContent(), { wrapper });
+    expect(custom.current.setup.voiceWakeWord).toBe('Hey Judge');
 });

@@ -126,6 +126,43 @@ export const findNumber = (text) => {
 
 const has = (text, pattern) => pattern.test(text);
 
+const greetings = new Set(['hey', 'hi', 'hello', 'ok', 'okay']);
+
+// The distinctive part of a wake phrase: "Hey Judge" → ["judge"]. Greetings are optional when spoken.
+export const wakeWordTokens = (wakeWord) => {
+    const tokens = tokenize(normalize(wakeWord));
+    const core = tokens.filter((token) => !greetings.has(token));
+    return core.length > 0 ? core : tokens;
+};
+
+/**
+ * Looks for the wake word in a transcript. Returns null when it wasn't said, otherwise the
+ * command spoken after it ("jarvis bob two" → "bob two"; a bare "jarvis" → "").
+ * Matching tolerates the recogniser's small slips ("computers") and joined/split words.
+ */
+export const findWakeWord = (transcript, wakeWord) => {
+    const core = wakeWordTokens(wakeWord);
+    if (core.length === 0) {
+        return null;
+    }
+    const target = core.join('');
+    const allowed = target.length >= 9 ? 2 : target.length >= 6 ? 1 : 0;
+    const tokens = tokenize(normalize(transcript));
+    for (let start = 0; start < tokens.length; start++) {
+        // Try the same number of words first, then the recogniser joining or splitting a word
+        for (const size of [core.length, core.length - 1, core.length + 1]) {
+            if (size < 1 || start + size > tokens.length) {
+                continue;
+            }
+            const candidate = tokens.slice(start, start + size).join('');
+            if (candidate === target || (allowed > 0 && Math.abs(candidate.length - target.length) <= allowed && levenshtein(candidate, target) <= allowed)) {
+                return { command: tokens.slice(start + size).join(' ') };
+            }
+        }
+    }
+    return null;
+};
+
 const stopPattern = /\b(stop|pause|turn off|quit) (listening|voice|the voice)\b/;
 const repeatPattern = /^(repeat|again|say (that|it) again|pardon|sorry|what|come again|repeat that|one more time)$/;
 const statusPattern = /\b(status|score so far|whats the total|what is the total|total so far|who is left|whos left)\b/;

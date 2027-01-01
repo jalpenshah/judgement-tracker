@@ -15,6 +15,9 @@ const initialSetup = {
     voiceEnabled: false,
     voiceSpeak: true,
     voiceLang: defaultVoiceLang,
+    voiceWakeWordEnabled: true,
+    // Empty means "use the app's default wake word"
+    voiceWakeWord: '',
 };
 
 const initialPlay = {
@@ -50,6 +53,9 @@ const normalizeSetup = (stored) => {
         voiceEnabled: setup.voiceEnabled === true,
         voiceSpeak: setup.voiceSpeak !== false,
         voiceLang: voiceLanguages.some((lang) => lang.value === setup.voiceLang) ? setup.voiceLang : defaultVoiceLang,
+        voiceWakeWordEnabled: setup.voiceWakeWordEnabled !== false,
+        // "Computer" was only ever saved as the earlier default, so it now follows the current default
+        voiceWakeWord: typeof setup.voiceWakeWord === 'string' && setup.voiceWakeWord.trim() !== 'Computer' ? setup.voiceWakeWord : '',
     };
 };
 
@@ -79,6 +85,14 @@ const calculateWinningScore = (positiveFormula, hands) => {
         console.error('Formula invalid, considering 10x as default');
         return hands * 10;
     }
+};
+
+export const calculateScore = ({ hands, won }, setup) => {
+    const negativeMultiplier = toNumber(setup.negativeMultiplier, defaultNegativeMultiplier);
+    if (won) {
+        return hands === 0 ? 10 : calculateWinningScore(setup.positiveFormula, hands);
+    }
+    return hands === 0 ? negativeMultiplier : hands * negativeMultiplier;
 };
 
 const calculateNoOfCards = (play) => {
@@ -117,14 +131,10 @@ const calculateFirstAndLastPlayer = (play) => {
 const buildNextRound = (play, setup) => {
     const { nextCard, increase } = calculateNoOfCards(play);
     const { fplayer, lplayer } = calculateFirstAndLastPlayer(play);
-    const negativeMultiplier = toNumber(setup.negativeMultiplier, defaultNegativeMultiplier);
 
     const completedGame = {};
     for (const [player, stats] of Object.entries(play.currentGame)) {
-        const score = stats.won
-            ? (stats.hands === 0 ? 10 : calculateWinningScore(setup.positiveFormula, stats.hands))
-            : (stats.hands === 0 ? negativeMultiplier : stats.hands * negativeMultiplier);
-        completedGame[player] = { ...stats, score, gameNo: play.currentGameNo };
+        completedGame[player] = { ...stats, score: calculateScore(stats, setup), gameNo: play.currentGameNo };
     }
 
     // Derive the next trump from the current one (instead of in-memory state) so the rotation
@@ -184,6 +194,32 @@ export const GameProvider = ({ children }) => {
         });
     }, [setup, setPlay]);
 
+    // Corrects a finished round: `results` maps player → { hands, won }; scores are recalculated.
+    const updateRound = useCallback((gameNo, results) => {
+        setPlay((prev) => ({
+            ...prev,
+            games: prev.games.map((game) => {
+                const round = Object.values(game)[0];
+                if (!round || round.gameNo !== gameNo) {
+                    return game;
+                }
+                return Object.fromEntries(
+                    Object.entries(game).map(([player, stats]) => {
+                        if (!results[player]) {
+                            return [player, stats];
+                        }
+                        const hands = Math.max(0, Math.min(Number(results[player].hands) || 0, stats.cards ?? Infinity));
+                        const won = Boolean(results[player].won);
+                        if (hands === stats.hands && won === stats.won) {
+                            return [player, stats];
+                        }
+                        return [player, { ...stats, hands, won, score: calculateScore({ hands, won }, setup), edited: true }];
+                    })
+                );
+            }),
+        }));
+    }, [setup, setPlay]);
+
     const initiateGame = useCallback(() => {
         setPlay(initialPlay);
     }, [setPlay]);
@@ -199,6 +235,7 @@ export const GameProvider = ({ children }) => {
                 setHistory,
                 startGame,
                 newGame,
+                updateRound,
                 initiateGame,
             }}
         >

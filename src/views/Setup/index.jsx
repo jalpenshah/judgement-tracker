@@ -1,7 +1,7 @@
 import React from 'react';
 import './index.css';
 import { DragDropContext, Draggable } from 'react-beautiful-dnd';
-import { ActionIcon, Alert, Badge, Card, CloseButton, Group, List, Paper, Select, SimpleGrid, Stack, Switch, Text, TextInput, ThemeIcon, Title } from '@mantine/core';
+import { ActionIcon, Alert, Autocomplete, Badge, Card, CloseButton, Group, List, Paper, Select, SimpleGrid, Stack, Switch, Text, TextInput, ThemeIcon, Title } from '@mantine/core';
 import { UilUsersAlt, UilSlidersV, UilLayerGroup, UilDraggabledots, UilAngleUp, UilAngleDown, UilMicrophone } from '@iconscout/react-unicons';
 import { useGameContent } from '../../contexts/GameContext';
 import { StrictModeDroppable } from '../../components/Droppable';
@@ -9,7 +9,8 @@ import PageHeader from '../../components/PageHeader';
 import AddPlayerInput from '../../components/AddPlayerInput';
 import TrumpIcon from '../../components/TrumpIcon';
 import { isVoiceSupported } from '../../voice/useSpeech';
-import { voiceLanguages } from '../../utils/constants';
+import { voiceLanguages, wakeWordSuggestions, defaultWakeWord } from '../../utils/constants';
+import { wakeWordTokens } from '../../voice/interpret';
 
 const SectionCard = ({ icon: Icon, color, title, description, aside, children }) => (
     <Card>
@@ -33,8 +34,12 @@ const SectionCard = ({ icon: Icon, color, title, description, aside, children })
 
 const Setup = () => {
     const { setup, setSetup } = useGameContent();
-    const { players, negativeMultiplier, positiveFormula, maxGamesSet, noOfPacks, trumps, trumpOrder, voiceEnabled, voiceSpeak, voiceLang } = setup;
+    const { players, negativeMultiplier, positiveFormula, maxGamesSet, noOfPacks, trumps, trumpOrder, voiceEnabled, voiceSpeak, voiceLang, voiceWakeWordEnabled, voiceWakeWord } = setup;
     const voiceSupported = isVoiceSupported();
+    const wakeWord = voiceWakeWord.trim() || defaultWakeWord;
+    // Very short wake words get triggered by ordinary conversation
+    const wakeWordTooShort = voiceWakeWord.trim() !== '' && wakeWordTokens(voiceWakeWord).join('').length < 4;
+    const sayCommand = (command) => (voiceWakeWordEnabled ? `“${wakeWord}, ${command}”` : `“${command}”`);
 
     // Functional updates so several quick edits never overwrite each other with a stale setup
     const updateSetup = (changes) => setSetup((prev) => ({ ...prev, ...changes }));
@@ -155,17 +160,45 @@ const Setup = () => {
                                     onChange={(e) => updateSetup({ voiceSpeak: e.currentTarget.checked })}
                                 />
                                 <Select label="Recognition language" data={voiceLanguages} value={voiceLang} onChange={(value) => value && updateSetup({ voiceLang: value })} withinPortal />
+                                <Switch
+                                    label="Only respond to a wake word"
+                                    description="Ignores table talk. Start commands with the wake word, like you would with Alexa."
+                                    checked={voiceWakeWordEnabled}
+                                    onChange={(e) => updateSetup({ voiceWakeWordEnabled: e.currentTarget.checked })}
+                                />
+                                {voiceWakeWordEnabled && (
+                                    <Autocomplete
+                                        label="Wake word"
+                                        description="Pick a word people don’t say while playing. Tap to see suggestions."
+                                        placeholder={defaultWakeWord}
+                                        data={wakeWordSuggestions}
+                                        value={voiceWakeWord}
+                                        onChange={(value) => updateSetup({ voiceWakeWord: value })}
+                                        error={wakeWordTooShort ? 'Too short. It could be triggered by accident, so try a longer word.' : null}
+                                        withinPortal
+                                    />
+                                )}
                                 <div>
                                     <Text size="sm" fw={600} mb={4}>
                                         During a game, tap <b>Start</b> once, put the phone down, and say:
                                     </Text>
                                     <List size="sm" spacing={2} c="dimmed">
-                                        <List.Item>“two” — when asked for a player’s bid (or “Carol one” anytime)</List.Item>
-                                        <List.Item>“undo”, “repeat”, “status” — fix a bid, hear the prompt or totals again</List.Item>
-                                        <List.Item>“results” — when the round is over</List.Item>
+                                        {voiceWakeWordEnabled && (
+                                            <List.Item>
+                                                “{wakeWord}” — wait for the chime, then say the command (or say both together)
+                                            </List.Item>
+                                        )}
+                                        <List.Item>“two” — when asked for a player’s bid (or {sayCommand('Carol one')} anytime)</List.Item>
+                                        <List.Item>{sayCommand('undo')}, {sayCommand('repeat')}, {sayCommand('status')} — fix a bid, hear the prompt or totals again</List.Item>
+                                        <List.Item>{sayCommand('results')} — when the round is over</List.Item>
                                         <List.Item>“Bob and Carol”, “everyone made it”, “all except Alice” — who missed</List.Item>
                                         <List.Item>“yes” — confirm and start the next round</List.Item>
                                     </List>
+                                    {voiceWakeWordEnabled && (
+                                        <Text size="xs" color="dimmed" mt={6}>
+                                            Right after the phone asks a question (“Bob?”, “Who missed?”, “Is that right?”), just answer. You won’t need the wake word for a few seconds.
+                                        </Text>
+                                    )}
                                 </div>
                             </Stack>
                         ) : (

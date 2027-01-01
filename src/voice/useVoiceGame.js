@@ -1,7 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import useSpeech from './useSpeech';
-import { interpret } from './interpret';
+import { findWakeWord, interpret } from './interpret';
 import { makeCommaSeparatedString } from '../utils/utils';
+
+// How long the app keeps listening for an answer after asking a question (or hearing just the wake word)
+export const FOLLOW_UP_MS = 8000;
+// Final transcripts arrive a moment after someone stops talking, so answers started in time still count
+const FOLLOW_UP_GRACE_MS = 1500;
 
 const cardsPhrase = (cards) => `${cards} ${cards === 1 ? 'card' : 'cards'}`;
 const trumpPhrase = (trump) => (trump === 'No Trump' ? 'no trump' : `${trump} trump`);
@@ -43,12 +48,25 @@ const deriveState = (play, resultsOpen, resultStage) => {
  * Hands-free round flow: announce the round, ask each player for a bid, lock the screen while cards
  * are played, then ask who missed and move to the next round once confirmed.
  * `actions` are Game screen callbacks; they're read through a ref so the latest ones are always used.
+ *
+ * With a `wakeWord`, table talk is ignored: only speech that includes the wake word ("Jarvis, Bob two")
+ * is acted on, plus answers given shortly after the app asks a question or hears the bare wake word.
+ * Without one, every utterance is interpreted and irrelevant ones are dropped.
  */
-const useVoiceGame = ({ lang, speakPrompts, play, resultsOpen, locked, actions }) => {
+const useVoiceGame = ({ lang, speakPrompts, wakeWord, play, resultsOpen, locked, actions }) => {
     const [resultStage, setResultStage] = useState('ask');
     const [message, setMessage] = useState('');
     const [heard, setHeard] = useState('');
+    const [ignored, setIgnored] = useState(false);
+    // Timestamp the answer window was opened at, or 0 while closed
+    const [awakeSince, setAwakeSince] = useState(0);
     const [nonce, setNonce] = useState(0);
+    const awakeUntilRef = useRef(0);
+    const awakeTimerRef = useRef(null);
+    const sayIdRef = useRef(0);
+    const wake = (wakeWord || '').trim();
+    const wakeRef = useRef(wake);
+    wakeRef.current = wake;
     const announcedRoundRef = useRef(null);
     const prefixRef = useRef('');
     const lastPromptRef = useRef('');
@@ -67,41 +85,86 @@ const useVoiceGame = ({ lang, speakPrompts, play, resultsOpen, locked, actions }
         setNonce((n) => n + 1);
     };
 
+    const openFollowUp = () => {
+        clearTimeout(awakeTimerRef.current);
+        const now = Date.now();
+        awakeUntilRef.current = now + FOLLOW_UP_MS;
+        setAwakeSince(now);
+        awakeTimerRef.current = setTimeout(() => setAwakeSince(0), FOLLOW_UP_MS);
+    };
+
+    const closeFollowUp = () => {
+        clearTimeout(awakeTimerRef.current);
+        awakeUntilRef.current = 0;
+        setAwakeSince(0);
+    };
+
+    // A question the players are expected to answer right away, so the wake word isn't needed for it
+    const expectsReply = (current) => current.phase !== 'playing' || !current.canPlay;
+
     const onTranscript = (alternatives) => {
         const current = stateRef.current;
         const context = { phase: current.phase, players: current.players, currentBidder: current.pendingBidder };
+        let candidates = alternatives;
+        let addressed = false;
+        if (wakeRef.current) {
+            const commands = alternatives.map((alternative) => findWakeWord(alternative, wakeRef.current)).filter(Boolean);
+            if (commands.length > 0) {
+                addressed = true;
+                candidates = commands.map((match) => match.command).filter(Boolean);
+            } else if (Date.now() > awakeUntilRef.current + FOLLOW_UP_GRACE_MS) {
+                setHeard(alternatives[0] || '');
+                setIgnored(true);
+                return;
+            }
+        }
+        setHeard(alternatives[0] || '');
+        setIgnored(false);
+        if (addressed && candidates.length === 0) {
+            // Just the wake word: acknowledge and wait for the command
+            if (speakPrompts) {
+                speech.chime();
+            }
+            openFollowUp();
+            return;
+        }
         let intent = null;
-        for (const alternative of alternatives) {
-            intent = interpret(alternative, context);
+        for (const candidate of candidates) {
+            intent = interpret(candidate, context);
             if (intent) {
                 break;
             }
         }
-        setHeard(alternatives[0] || '');
         if (!intent) {
+            if (addressed) {
+                say(`Sorry, I didn't catch that.${current.phase === 'playing' ? '' : ` ${lastPromptRef.current}`}`, { expectReply: true });
+            }
             return;
+        }
+        if (wakeRef.current) {
+            closeFollowUp();
         }
         const act = actionsRef.current;
         switch (intent.type) {
             case 'stop':
-                speech.stop();
+                stop();
                 setMessage('Voice control stopped.');
                 break;
             case 'repeat':
-                say(lastPromptRef.current);
+                say(lastPromptRef.current, { expectReply: expectsReply(current) });
                 break;
             case 'status': {
                 const summary = current.players.map((p) => (current.stats[p].judged ? `${p} ${current.stats[p].hands}` : `${p} pending`)).join(', ');
                 const total = current.phase === 'playing' ? '' : `Total ${current.sum} of ${current.cards}. `;
-                say(`${summary}. ${total}${lastPromptRef.current}`);
+                say(`${summary}. ${total}${lastPromptRef.current}`, { expectReply: expectsReply(current) });
                 break;
             }
             case 'bid': {
                 const { player, hands } = intent;
                 if (hands > current.cards) {
-                    say(`Only ${cardsPhrase(current.cards)} this round. ${lastPromptRef.current}`);
+                    say(`Only ${cardsPhrase(current.cards)} this round. ${lastPromptRef.current}`, { expectReply: true });
                 } else if (player === current.last && hands === current.restrictedBid) {
-                    say(`${player} can't bid ${hands}, the total would be ${current.cards}. ${lastPromptRef.current}`);
+                    say(`${player} can't bid ${hands}, the total would be ${current.cards}. ${lastPromptRef.current}`, { expectReply: true });
                 } else {
                     act.setBid(player, hands);
                     lastBidRef.current = player;
@@ -122,6 +185,8 @@ const useVoiceGame = ({ lang, speakPrompts, play, resultsOpen, locked, actions }
             case 'results':
                 if (current.canPlay) {
                     act.openResults();
+                } else if (addressed) {
+                    say(lastPromptRef.current, { expectReply: true });
                 }
                 break;
             case 'missed': {
@@ -162,12 +227,21 @@ const useVoiceGame = ({ lang, speakPrompts, play, resultsOpen, locked, actions }
     const { speak } = speech;
 
     const say = useCallback(
-        (text) => {
+        (text, { expectReply = false } = {}) => {
+            const id = ++sayIdRef.current;
             setMessage(text);
-            speak(text);
+            speak(text).then(() => {
+                // Start the answer window once the question has been heard, unless something newer was said
+                if (expectReply && wakeRef.current && id === sayIdRef.current) {
+                    openFollowUp();
+                }
+            });
         },
+        // eslint-disable-next-line react-hooks/exhaustive-deps
         [speak]
     );
+
+    useEffect(() => () => clearTimeout(awakeTimerRef.current), []);
 
     // Results start with "who missed?" every time the dialog is opened
     useEffect(() => {
@@ -203,7 +277,8 @@ const useVoiceGame = ({ lang, speakPrompts, play, resultsOpen, locked, actions }
             actionsRef.current.focusPlayer(bidder);
         } else if (current.phase === 'playing') {
             if (current.canPlay) {
-                prompt = `Total ${current.sum} of ${current.cards}. Say results when the round is over.`;
+                const command = wakeRef.current ? `${wakeRef.current}, results` : 'results';
+                prompt = `Total ${current.sum} of ${current.cards}. Say ${command} when the round is over.`;
                 if (!locked) {
                     actionsRef.current.lock();
                 }
@@ -216,22 +291,39 @@ const useVoiceGame = ({ lang, speakPrompts, play, resultsOpen, locked, actions }
             prompt = `${missedPhrase(current.players, current.missed)} Is that right?`;
         }
         lastPromptRef.current = prompt;
-        say([...parts, prompt].join(' '));
+        say([...parts, prompt].join(' '), { expectReply: expectsReply(current) });
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [speech.active, nonce, play.currentGameNo, phaseKey]);
 
     const start = () => {
         announcedRoundRef.current = null;
         setHeard('');
+        setIgnored(false);
+        closeFollowUp();
         speech.start();
     };
 
-    const stop = () => {
+    function stop() {
+        sayIdRef.current += 1;
+        closeFollowUp();
         speech.stop();
         setMessage('');
-    };
+    }
 
-    return { active: speech.active, status: speech.status, error: speech.error, message, heard, phase: state.phase, start, stop };
+    return {
+        active: speech.active,
+        status: speech.status,
+        error: speech.error,
+        message,
+        heard,
+        ignored,
+        awake: Boolean(wake) && awakeSince > 0,
+        awakeSince,
+        wakeWord: wake,
+        phase: state.phase,
+        start,
+        stop,
+    };
 };
 
 export default useVoiceGame;

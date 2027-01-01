@@ -1,5 +1,38 @@
 .voice-panel.is-active {
+  position: relative;
+  overflow: hidden;
   border-color: var(--mantine-color-orange-6);
+}
+
+.voice-panel.is-awake {
+  border-color: var(--app-accent);
+  box-shadow: 0 0 0 1px var(--app-accent);
+}
+
+/* Drains while the app is waiting for an answer without the wake word */
+.voice-window {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 3px;
+  width: 100%;
+  background: var(--app-accent);
+  transform-origin: left;
+  animation: voice-window-drain linear forwards;
+}
+
+@keyframes voice-window-drain {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0);
+  }
+}
+
+.voice-ignored {
+  opacity: 0.6;
+  font-style: italic;
 }
 
 .voice-indicator {
@@ -15,13 +48,23 @@
   color: white;
 }
 
-.voice-indicator.is-listening::after {
+.voice-indicator.is-listening::after,
+.voice-indicator.is-awake::after {
   content: '';
   position: absolute;
   inset: -4px;
   border: 2px solid var(--mantine-color-orange-6);
   border-radius: 50%;
   animation: voice-pulse 1.4s ease-out infinite;
+}
+
+.voice-indicator.is-awake {
+  background: var(--app-accent);
+}
+
+.voice-indicator.is-awake::after {
+  border-color: var(--app-accent);
+  animation-duration: 0.9s;
 }
 
 .voice-indicator.is-speaking {
@@ -40,7 +83,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .voice-indicator.is-listening::after {
+  .voice-indicator.is-listening::after,
+  .voice-indicator.is-awake::after {
     animation: none;
   }
 }

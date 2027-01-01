@@ -1,9 +1,20 @@
 import React from 'react';
 import { Alert, Button, Card, Group, Text, ThemeIcon } from '@mantine/core';
 import { UilMicrophone, UilMicrophoneSlash } from '@iconscout/react-unicons';
+import { FOLLOW_UP_MS } from '../../voice/useVoiceGame';
 import './index.css';
 
 const statusLabels = { listening: 'Listening', speaking: 'Speaking' };
+
+const statusLabel = (voice) => {
+    if (voice.awake) {
+        return 'Go ahead, I’m listening';
+    }
+    if (voice.wakeWord && voice.status === 'listening') {
+        return `Say “${voice.wakeWord}” to give a command`;
+    }
+    return statusLabels[voice.status] || 'Voice on';
+};
 
 const VoicePanel = ({ voice }) => {
     if (!voice.active) {
@@ -17,7 +28,7 @@ const VoicePanel = ({ voice }) => {
                         <div>
                             <Text fw={700}>Hands-free mode</Text>
                             <Text size="sm" color="dimmed">
-                                {voice.message || 'Tap once, put the phone down and just talk.'}
+                                {voice.message || (voice.wakeWord ? `Tap once, put the phone down and say “${voice.wakeWord}” before commands.` : 'Tap once, put the phone down and just talk.')}
                             </Text>
                         </div>
                     </Group>
@@ -35,22 +46,22 @@ const VoicePanel = ({ voice }) => {
     }
 
     return (
-        <Card className="voice-panel is-active" mb="md" aria-live="polite">
+        <Card className={`voice-panel is-active ${voice.awake ? 'is-awake' : ''}`} mb="md" aria-live="polite">
             <Group position="apart" noWrap align="flex-start" spacing="md">
                 <Group noWrap spacing="sm" align="flex-start" style={{ minWidth: 0 }}>
-                    <span className={`voice-indicator is-${voice.status}`} aria-hidden="true">
+                    <span className={`voice-indicator is-${voice.awake ? 'awake' : voice.status}`} aria-hidden="true">
                         <UilMicrophone size={20} />
                     </span>
                     <div style={{ minWidth: 0 }}>
                         <Text size="xs" tt="uppercase" fw={700} color="dimmed">
-                            {statusLabels[voice.status] || 'Voice on'}
+                            {statusLabel(voice)}
                         </Text>
                         <Text fw={700} fz="lg" lh={1.3}>
                             {voice.message}
                         </Text>
                         {voice.heard && (
-                            <Text size="sm" color="dimmed" mt={4} truncate>
-                                Heard: “{voice.heard}”
+                            <Text size="sm" color="dimmed" mt={4} truncate className={voice.ignored ? 'voice-ignored' : ''}>
+                                {voice.ignored ? 'Ignored' : 'Heard'}: “{voice.heard}”
                             </Text>
                         )}
                     </div>
@@ -59,6 +70,7 @@ const VoicePanel = ({ voice }) => {
                     Stop
                 </Button>
             </Group>
+            {voice.awake && <div key={voice.awakeSince} className="voice-window" style={{ animationDuration: `${FOLLOW_UP_MS}ms` }} aria-hidden="true" />}
         </Card>
     );
 };

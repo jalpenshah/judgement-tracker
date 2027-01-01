@@ -23,6 +23,7 @@ const useSpeech = ({ lang, speakPrompts, onTranscript }) => {
     const speechIdRef = useRef(0);
     const wakeLockRef = useRef(null);
     const restartTimerRef = useRef(null);
+    const audioRef = useRef(null);
     const onTranscriptRef = useRef(onTranscript);
     onTranscriptRef.current = onTranscript;
 
@@ -111,6 +112,16 @@ const useSpeech = ({ lang, speakPrompts, onTranscript }) => {
             window.speechSynthesis.cancel();
             window.speechSynthesis.speak(new SpeechSynthesisUtterance(''));
         }
+        // Audio must also be unlocked from the tap for the wake-word chime to play later
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (AudioContextClass) {
+            try {
+                audioRef.current = audioRef.current || new AudioContextClass();
+                audioRef.current.resume?.();
+            } catch (e) {
+                audioRef.current = null;
+            }
+        }
         requestWakeLock();
         listen();
         return true;
@@ -163,6 +174,31 @@ const useSpeech = ({ lang, speakPrompts, onTranscript }) => {
         [lang, speakPrompts, listen]
     );
 
+    // A short rising blip that says "I'm listening" without pausing the microphone like speech would
+    const chime = useCallback(() => {
+        const context = audioRef.current;
+        if (!activeRef.current || !context) {
+            return;
+        }
+        try {
+            const now = context.currentTime;
+            const gain = context.createGain();
+            gain.gain.setValueAtTime(0.0001, now);
+            gain.gain.exponentialRampToValueAtTime(0.2, now + 0.02);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.22);
+            gain.connect(context.destination);
+            const oscillator = context.createOscillator();
+            oscillator.type = 'sine';
+            oscillator.frequency.setValueAtTime(660, now);
+            oscillator.frequency.setValueAtTime(990, now + 0.09);
+            oscillator.connect(gain);
+            oscillator.start(now);
+            oscillator.stop(now + 0.24);
+        } catch (e) {
+            // The visual cue is enough if audio isn't available
+        }
+    }, []);
+
     useEffect(() => {
         const onVisibility = () => {
             if (document.visibilityState === 'visible' && activeRef.current) {
@@ -176,7 +212,7 @@ const useSpeech = ({ lang, speakPrompts, onTranscript }) => {
 
     useEffect(() => stop, [stop]);
 
-    return { status, error, active: status !== 'off', start, stop, speak, resume: listen };
+    return { status, error, active: status !== 'off', start, stop, speak, chime, resume: listen };
 };
 
 export default useSpeech;

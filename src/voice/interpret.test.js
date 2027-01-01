@@ -1,4 +1,4 @@
-import { interpret } from './interpret';
+import { findWakeWord, interpret } from './interpret';
 
 const players = ['Alice', 'Bob', 'Carol', 'Devendra'];
 const bidding = { phase: 'bidding', players, currentBidder: 'Bob' };
@@ -55,4 +55,24 @@ test('confirming results', () => {
     expect(interpret('only Bob missed', confirm)).toEqual({ type: 'missed', missed: ['Bob'] });
     expect(interpret('not yet', { phase: 'results', players })).toEqual({ type: 'cancel' });
     expect(interpret('what a game', confirm)).toBeNull();
+});
+
+test.each([
+    ['Jarvis, Bob two', 'Jarvis', 'bob two'],
+    ['jervis results', 'Jarvis', 'results'],
+    ['hey jarvis', 'Jarvis', ''],
+    ['so anyway jarvis everyone made it', 'Jarvis', 'everyone made it'],
+    ['computers results', 'Computer', 'results'],
+    ['hey judge Carol one', 'Hey Judge', 'carol one'],
+    ['judge undo', 'Hey Judge', 'undo'],
+    ['score keeper status', 'Scorekeeper', 'status'],
+])('wake word: "%s" with %s → "%s"', (speech, wakeWord, command) => {
+    expect(findWakeWord(speech, wakeWord)).toEqual({ command });
+});
+
+test('table talk without the wake word is not a command', () => {
+    expect(findWakeWord('Bob two', 'Jarvis')).toBeNull();
+    expect(findWakeWord('ask Travis about it', 'Jarvis')).toBeNull();
+    expect(findWakeWord('I judged that badly', 'Hey Judge')).toBeNull();
+    expect(findWakeWord('my computing class', 'Computer')).toBeNull();
 });

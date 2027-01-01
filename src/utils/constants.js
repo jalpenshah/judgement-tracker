@@ -17,6 +17,9 @@ export const voiceLanguages = [
 export const defaultVoiceLang = voiceLanguages.some((lang) => typeof navigator !== 'undefined' && lang.value === navigator.language)
   ? navigator.language
   : 'en-US';
+// Words the recogniser hears reliably and that rarely come up in table talk
+export const wakeWordSuggestions = ['Jarvis', 'Hey Judge', 'Scorekeeper'];
+export const defaultWakeWord = wakeWordSuggestions[0];
 
 export const darkColors = [
   '#FAF0E6',

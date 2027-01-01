@@ -51,13 +51,14 @@ const startingPlay = {
 };
 
 // Minimal stand-in for the Game screen state the hook drives
-const useHarness = () => {
+const useHarness = (wakeWord) => {
     const [play, setPlay] = useState(startingPlay);
     const [ui, setUi] = useState({ resultOpen: false, locked: false });
     const update = (player, changes) => setPlay((prev) => ({ ...prev, currentGame: { ...prev.currentGame, [player]: { ...prev.currentGame[player], ...changes } } }));
     const voice = useVoiceGame({
         lang: 'en-US',
         speakPrompts: true,
+        wakeWord,
         play,
         resultsOpen: ui.resultOpen,
         locked: ui.locked,
@@ -80,13 +81,17 @@ const useHarness = () => {
 
 const lastSpoken = () => spoken[spoken.length - 1];
 
-const say = async (text, expectedReply) => {
+const hear = async (text) => {
     await waitFor(() => expect(recognition.running).toBe(true));
     act(() => {
         const result = [{ transcript: text }];
         result.isFinal = true;
         recognition.onresult({ resultIndex: 0, results: [result] });
     });
+};
+
+const say = async (text, expectedReply) => {
+    await hear(text);
     await waitFor(() => expect(lastSpoken()).toBe(expectedReply));
 };
 
@@ -119,4 +124,49 @@ test('a whole round can be played without touching the screen', async () => {
     act(() => result.current.voice.stop());
     expect(result.current.voice.active).toBe(false);
     expect(recognition.running).toBe(false);
+});
+
+test('with a wake word, table talk is ignored and answers to questions need no wake word', async () => {
+    const realNow = Date.now;
+    let offset = 0;
+    jest.spyOn(Date, 'now').mockImplementation(() => realNow.call(Date) + offset);
+    const { result } = renderHook(() => useHarness('Jarvis'));
+    act(() => result.current.voice.start());
+    await waitFor(() => expect(lastSpoken()).toBe('Round 1. 3 cards, no trump. Alice starts. Alice?'));
+    await waitFor(() => expect(result.current.voice.awake).toBe(true));
+
+    // Answering the question straight away doesn't need the wake word
+    await say('two', 'Alice, 2. Bob?');
+    await waitFor(() => expect(result.current.voice.awake).toBe(true));
+
+    // Once the answer window has passed, chatter is ignored
+    offset += 20000;
+    const spokenBefore = spoken.length;
+    await hear('zero');
+    expect(result.current.voice.ignored).toBe(true);
+    expect(result.current.play.currentGame.Bob.judged).toBe(false);
+    expect(spoken.length).toBe(spokenBefore);
+
+    // A bare wake word opens the window for the next sentence
+    await hear('jarvis');
+    expect(result.current.voice.awake).toBe(true);
+    await say('zero', 'Bob, 0. Carol? Not 1.');
+    await say('Jarvis Carol two', 'Carol, 2. Total 4 of 3. Say Jarvis, results when the round is over.');
+    expect(result.current.ui.locked).toBe(true);
+
+    // During play, nothing happens without the wake word, even if it sounds like results
+    await hear('everyone made it except Bob');
+    expect(result.current.ui.resultOpen).toBe(false);
+    await say('jarvis what a lovely day', "Sorry, I didn't catch that.");
+    await waitFor(() => expect(result.current.voice.awake).toBe(true));
+
+    offset += 20000;
+    await say('jarvis results', 'Who missed?');
+    await say('Bob', 'Bob missed. Is that right?');
+    await say('yes', 'Round 2. 3 cards, no trump. Alice starts. Alice?');
+    expect(result.current.play.lastRound.Bob.won).toBe(false);
+
+    act(() => result.current.voice.stop());
+    expect(result.current.voice.awake).toBe(false);
+    Date.now.mockRestore();
 });

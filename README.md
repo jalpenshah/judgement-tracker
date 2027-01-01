@@ -17,6 +17,27 @@ while cards are played, then listens for "results", asks who missed and starts
 the next round when you say "yes". Say "undo", "repeat", "status" or
 "stop listening" at any time. The screen is kept awake while voice control is on.
 
+### Wake word
+
+So table talk doesn't change bids or results, the app only responds to commands
+that include the wake word ("Jarvis" by default; change it or turn it off under
+Setup > Voice control):
+
+- Say it together with the command: "Jarvis, Carol two", "Jarvis, results".
+- Or say just "Jarvis", wait for the chime, then give the command within a few seconds.
+- Right after the app asks a question ("Bob?", "Who missed?", "Is that right?") you can
+  answer without the wake word for a few seconds. A bar under the voice panel shows
+  how long it is still listening.
+
+Anything else is ignored and shown as "Ignored" in the voice panel.
+
+## Fixing a finished round
+
+Mistakes happen. Tap a round (or any score in it) on the scoreboard, or tap the
+history button on the game screen, to change that round's bids or who made or
+missed their bid. Scores and totals are recalculated, and edited rounds are marked
+with a pencil on the scorecard.
+
 ## Available Scripts
 
 In the project directory, you can run:
