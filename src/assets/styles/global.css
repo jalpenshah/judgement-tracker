@@ -1,27 +1,39 @@
-/* width */
-::-webkit-scrollbar {
-  width: 5px;
+:root {
+  --app-max-width: 1080px;
+  --app-gutter: 1.5rem;
 }
 
-/* Handle */
+@media (max-width: 36em) {
+  :root {
+    --app-gutter: 1rem;
+  }
+}
+
+html,
+body,
+#application {
+  min-height: 100%;
+}
+
+body {
+  -webkit-tap-highlight-color: transparent;
+}
+
+.app-shell {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
 ::-webkit-scrollbar-thumb {
   background: #888;
-}
-
-.margin-vertical {
-  margin: 0.5rem 0;
-}
-
-.margin-vertical-4 {
-  margin: 1.5rem 0;
-}
-
-.font-size-4 {
-  font-size: 1.3rem;
-}
-
-.font-size-3 {
-  font-size: 1.1rem;
+  border-radius: 3px;
 }
 
 .mantine-Carousel-controls {

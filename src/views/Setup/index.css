@@ -1,27 +1,72 @@
-.content-header {
-    font-size: 1.5rem;
-    font-weight: 400;
+.trump-list {
+  display: flex;
+  flex-direction: column;
 }
 
 .trump-row {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-    padding: 0.4rem 0;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.5rem 0.75rem 0.5rem 0.4rem;
+  margin-bottom: 0.5rem;
+  transition: opacity 150ms ease, box-shadow 150ms ease;
 }
 
-.trump-row .mantine-Checkbox-root {
-    flex: 1;
-    min-width: 0;
+.trump-row.is-off .trump-icon,
+.trump-row.is-off .trump-name,
+.trump-row.is-off .trump-position {
+  opacity: 0.45;
 }
 
-.trump-row .mantine-Checkbox-label {
-    white-space: nowrap;
+.trump-row.is-dragging {
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.25);
 }
 
 .trump-handle {
-    display: flex;
-    align-items: center;
-    cursor: grab;
-    touch-action: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.75rem;
+  height: 2.25rem;
+  flex: none;
+  cursor: grab;
+  touch-action: none;
+  opacity: 0.6;
+}
+
+.trump-position {
+  width: 1.25rem;
+  flex: none;
+  text-align: center;
+  font-size: 0.85rem;
+  font-weight: 700;
+  opacity: 0.7;
+}
+
+.trump-icon {
+  display: flex;
+  flex: none;
+}
+
+.trump-name {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+@media (max-width: 36em) {
+  .trump-row {
+    gap: 0.35rem;
+    padding: 0.4rem 0.5rem 0.4rem 0.2rem;
+  }
+
+  .trump-handle {
+    width: 1.4rem;
+  }
+
+  .trump-position {
+    width: 0.9rem;
+  }
 }

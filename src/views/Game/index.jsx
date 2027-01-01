@@ -2,30 +2,36 @@ import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import './index.css';
 import { Carousel } from '@mantine/carousel';
-
-import { Group, Affix, Switch, Table, Badge, Text, useMantineTheme, Button, Modal, Flex, Card, Transition, rem } from '@mantine/core';
-import { UilStopCircle, UilCheckCircle, UilTimesCircle, UilPlay, UilLock, UilEdit, UilInfoCircle, UilMultiply } from '@iconscout/react-unicons';
-import Hearts from '../../assets/images/hearts.png';
-import Spades from '../../assets/images/spades.png';
-import Diamonds from '../../assets/images/diamonds.png';
-import Clubs from '../../assets/images/clubs.png';
-import CutTrump from '../../assets/images/cut.png';
+import { useMediaQuery } from '@mantine/hooks';
+import { ActionIcon, Avatar, Badge, Button, Card, Group, Modal, Switch, Text, Title, Tooltip, useMantineTheme } from '@mantine/core';
+import { UilStopCircle, UilCheckCircle, UilTimesCircle, UilPlay, UilLock, UilInfoCircle, UilTimes, UilArrowRight } from '@iconscout/react-unicons';
 import { useGameContent } from '../../contexts/GameContext';
-import { getRandomColorBasedOnTheme } from '../../utils/colors';
 import LockScreen from '../../components/LockScreen';
+import TrumpIcon from '../../components/TrumpIcon';
 import usePersistentState from '../../hooks/usePersistentState';
 
 const defaultUi = { gameNo: null, locked: false, resultOpen: false, slide: 0 };
 const normalizeUi = (stored) => ({ ...defaultUi, ...(stored && typeof stored === 'object' ? stored : {}) });
-const randomGradient = (colorScheme) => `linear-gradient(135deg,${getRandomColorBasedOnTheme(colorScheme)} 0%,${getRandomColorBasedOnTheme(colorScheme)} 100%)`;
+const avatarColors = ['teal', 'indigo', 'grape', 'orange', 'cyan', 'pink', 'lime', 'violet', 'yellow', 'blue'];
+
+const Stat = ({ label, value, danger }) => (
+    <div className="round-stat">
+        <Text size="xs" color="dimmed" tt="uppercase" fw={600}>
+            {label}
+        </Text>
+        <Text fw={700} className={danger ? 'is-danger' : ''} truncate>
+            {value}
+        </Text>
+    </div>
+);
 
 const Game = () => {
     const navigate = useNavigate();
     const theme = useMantineTheme();
+    const isMobile = useMediaQuery(`(max-width: ${theme.breakpoints.sm})`);
     const { play, setPlay, newGame } = useGameContent();
     const [gameInfoModal, setGameInfoModal] = useState(false);
     const [endGameModal, setEndGameModal] = useState(false);
-    const [backgroundColor, setBackgroundColor] = useState(() => randomGradient(theme.colorScheme));
     const emblaRef = useRef(null);
 
     // Lock screen, result dialog and carousel position are persisted per round, so switching apps
@@ -42,10 +48,6 @@ const Game = () => {
     const setOpenEnterScoreModal = (resultOpen) => updateUi({ resultOpen });
 
     useEffect(() => {
-        setBackgroundColor(randomGradient(theme.colorScheme));
-    }, [theme.colorScheme]);
-
-    useEffect(() => {
         if (play.players.length === 0) {
             navigate('/');
         }
@@ -56,6 +58,9 @@ const Game = () => {
     // so only the other players' calls count towards the restricted value.
     const othersSum = Object.entries(play.currentGame).reduce((sum, [player, playerStats]) => (player === play.currentLastPlayer ? sum : sum + playerStats.hands), 0);
     const lastPlayerCompulsory = play.currentNoOfCards - othersSum;
+    const canPlay = currentSum !== play.currentNoOfCards;
+    const judgedCount = Object.values(play.currentGame).filter((playerStats) => playerStats.judged).length;
+    const cardsLabel = `${play.currentNoOfCards} ${play.currentNoOfCards === 1 ? 'card' : 'cards'}`;
 
     const initiateNextGame = () => {
         // The dialog stays on screen while it animates out; ignore extra taps once the round has moved on
@@ -88,254 +93,264 @@ const Game = () => {
         updateCurrentGamePlayer(player, { hands, judged: true });
     };
 
-    const updateWinStat = (player, won) => {
-        updateCurrentGamePlayer(player, { won });
-    };
+    const isRestricted = (player, hands) => player === play.currentLastPlayer && lastPlayerCompulsory === hands;
 
-    const showCardFromName = (trump, size) => {
-        const cards = {
-            Hearts: <img src={Hearts} alt="hearts" style={{ width: size ? size : '40px' }} />,
-            Spades: <img src={Spades} alt="spades" style={{ width: size ? size : '40px' }} />,
-            Diamonds: <img src={Diamonds} alt="diamonds" style={{ width: size ? size : '40px' }} />,
-            Clubs: <img src={Clubs} alt="clubs" style={{ width: size ? size : '40px' }} />,
-            Cut: <img src={CutTrump} alt="clubs" style={{ width: size ? size : '40px' }} />,
-        };
-        return cards.hasOwnProperty(trump) ? cards[trump] : trump;
-    };
-
-    const handlePlayerHandClick = (player, lastPlayer, play, i) => {
-        if (!(player === lastPlayer && lastPlayerCompulsory === play.currentNoOfCards - i)) {
-            selectHandForPlayer(play.currentNoOfCards - i, player);
+    const handlePlayerHandClick = (player, hands) => {
+        if (!isRestricted(player, hands)) {
+            selectHandForPlayer(hands, player);
         }
     };
 
+    const openResults = () => {
+        if (canPlay) {
+            setOpenEnterScoreModal(true);
+            setOpenLockModal(false);
+        }
+    };
+
+    const players = Object.keys(play.currentGame);
+    const bids = [...Array(play.currentNoOfCards + 1)].map((e, i) => play.currentNoOfCards - i);
+
     return (
-        <div className="setup-page">
-            <Flex align={'center'} justify={'space-between'} my={'10px'}>
-                <div>
-                    <Flex align={'center'}>
-                        <h2 style={{ margin: '0' }}>{play.currentNoOfCards} Cards</h2>
-                        <h2
-                            style={{
-                                margin: '0 1rem',
-                                display: 'flex',
-                                alignItems: 'center',
-                            }}
-                        >
-                            {showCardFromName(play.currentTrump, '30px')}
-                        </h2>
-                    </Flex>
+        <div className="game-page">
+            <Card className="round-card" mb="md">
+                <Group position="apart" noWrap align="flex-start">
+                    <Group noWrap spacing="md">
+                        <div className="round-trump">
+                            <TrumpIcon trump={play.currentTrump} size={40} />
+                        </div>
+                        <div>
+                            <Text size="xs" color="dimmed" tt="uppercase" fw={700}>
+                                Round {play.currentGameNo} · {play.currentTrump}
+                            </Text>
+                            <Title order={2} className="round-title">
+                                {cardsLabel}
+                            </Title>
+                        </div>
+                    </Group>
+                    <Tooltip label="Round details" withinPortal>
+                        <ActionIcon variant="default" size="lg" aria-label="Round details" onClick={() => setGameInfoModal(true)}>
+                            <UilInfoCircle size={20} />
+                        </ActionIcon>
+                    </Tooltip>
+                </Group>
+                <div className="round-stats">
+                    <Stat label="Leads" value={play.currentFirstPlayer} />
+                    <Stat label="Last" value={play.currentLastPlayer} />
+                    <Stat label="Bids" value={`${currentSum} / ${play.currentNoOfCards}`} danger={!canPlay} />
                 </div>
-                <Flex direction={'row'} align={'center'}>
-                    {!openLockModal && <UilLock className="lock-screen" onClick={() => currentSum !== play.currentNoOfCards && setOpenLockModal(true)} />}
-                    <UilInfoCircle size="30px" onClick={() => setGameInfoModal(!gameInfoModal)} />
-                </Flex>
-            </Flex>
-            <Flex align={'center'} justify={'space-between'} my={'10px'}>
-                <Flex className="game-info">
-                    <div>First: {play.currentFirstPlayer}</div>
-                    <div>Current Count: {Object.values(play.currentGame).reduce((sum, playerStats) => sum + playerStats.hands, 0)}</div>
-                </Flex>
-                <Flex className="game-info" direction={'column'} align={'end'}>
-                    <div>Game#: {play.currentGameNo}</div>
-                </Flex>
-            </Flex>
-            <div>
-                {play && play.players.length > 0 && (
-                    <Carousel
-                        key={play.currentGameNo}
-                        slideSize="70%"
-                        slideGap="xs"
-                        controlsOffset="sm"
-                        loop={true}
-                        withControls={true}
-                        withIndicators
-                        initialSlide={ui.slide}
-                        getEmblaApi={(embla) => (emblaRef.current = embla)}
-                        onSlideChange={(slide) => updateUi({ slide })}
-                    >
-                        {Object.keys(play.currentGame).map((player, index) => {
-                            const playerStats = play.currentGame[player];
-                            const lastPlayer = play.currentLastPlayer;
-                            return (
-                                <Carousel.Slide key={index} style={{ cursor: 'grab', minWidth: '300px' }}>
-                                    <Card shadow="sm" padding="lg" radius="md" withBorder style={{ color: theme.colorScheme === 'dark' ? 'black' : 'white', background: backgroundColor }}>
-                                        <Card.Section withBorder inheritPadding py="xs">
-                                            <Text align="center" fw={600} style={{ fontSize: '1.5rem' }}>
+            </Card>
+
+            <div className="bid-strip" role="list" aria-label="Bids">
+                {players.map((player, index) => {
+                    const playerStats = play.currentGame[player];
+                    return (
+                        <button
+                            type="button"
+                            role="listitem"
+                            key={player}
+                            className={`bid-chip ${playerStats.judged ? 'is-judged' : ''} ${ui.slide === index ? 'is-active' : ''}`}
+                            onClick={() => emblaRef.current?.scrollTo(index)}
+                        >
+                            <span className="bid-chip-name">{player}</span>
+                            <span className="bid-chip-value">{playerStats.judged ? playerStats.hands : '–'}</span>
+                        </button>
+                    );
+                })}
+            </div>
+
+            {play.players.length > 0 && (
+                <Carousel
+                    key={play.currentGameNo}
+                    slideSize="33.333%"
+                    slideGap="md"
+                    breakpoints={[
+                        { maxWidth: 'md', slideSize: '50%' },
+                        { maxWidth: 'xs', slideSize: '88%', slideGap: 'sm' },
+                    ]}
+                    align={isMobile ? 'center' : 'start'}
+                    loop
+                    withControls={!isMobile}
+                    controlsOffset={-8}
+                    initialSlide={ui.slide}
+                    getEmblaApi={(embla) => (emblaRef.current = embla)}
+                    onSlideChange={(slide) => updateUi({ slide })}
+                    className="bid-carousel"
+                >
+                    {players.map((player, index) => {
+                        const playerStats = play.currentGame[player];
+                        const isLast = player === play.currentLastPlayer;
+                        return (
+                            <Carousel.Slide key={player}>
+                                <Card className={`player-card ${playerStats.judged ? 'is-judged' : ''}`}>
+                                    <Group position="apart" noWrap mb="sm">
+                                        <Group noWrap spacing="sm" style={{ minWidth: 0 }}>
+                                            <Avatar radius="xl" color={avatarColors[index % avatarColors.length]}>
+                                                {player.slice(0, 2).toUpperCase()}
+                                            </Avatar>
+                                            <Text fw={700} fz="lg" truncate>
                                                 {player}
                                             </Text>
-                                        </Card.Section>
-                                        <Card.Section mt="sm">
-                                            <div className="hands-header"></div>
-                                            <Flex mt={'10px'} mb={'4rem'} maw={'90%'} m={'auto'} gap="md" direction="row" wrap="wrap" justify={'space-evenly'}>
-                                                {[...Array(play.currentNoOfCards + 1)].map((e, i) => (
-                                                    <div onClick={() => handlePlayerHandClick(player, lastPlayer, play, i)} className={`calls ${playerStats.hands === play.currentNoOfCards - i ? 'selected' : ''} ${player === lastPlayer && lastPlayerCompulsory === play.currentNoOfCards - i ? 'disabled' : ''}`} key={i}>
-                                                        <Text fw={600}>{play.currentNoOfCards - i}</Text>
-                                                    </div>
-                                                ))}
-                                            </Flex>
-                                        </Card.Section>
-                                    </Card>
-                                </Carousel.Slide>
-                            );
-                        })}
-                    </Carousel>
-                )}
-            </div>
-            <Modal overlayProps={{ opacity: 0.55, blur: 3 }} opened={gameInfoModal} onClose={() => setGameInfoModal(false)} title={`Game Info (${play.currentGameNo})`} centered>
-                <Flex align={'center'}>
-                    <UilInfoCircle style={{ margin: '0 10px' }} />{' '}
-                    <h3>
-                        {play.currentNoOfCards} Cards, Trump: {showCardFromName(play.currentTrump)}
-                    </h3>
-                </Flex>
-                <Badge style={{ height: '2.5rem', margin: '5px 15px', fontSize: '0.8rem' }}>First: {play.currentFirstPlayer}</Badge>
-                <Badge style={{ height: '2.5rem', margin: '5px 15px', fontSize: '0.8rem' }}>Last: {play.currentLastPlayer}</Badge>
-                <Badge style={{ height: '2.5rem', margin: '5px 15px', fontSize: '0.8rem' }}>Current Count: {Object.values(play.currentGame).reduce((sum, playerStats) => sum + playerStats.hands, 0)}</Badge>
+                                        </Group>
+                                        {player === play.currentFirstPlayer && <Badge variant="light">Leads</Badge>}
+                                        {isLast && (
+                                            <Badge variant="light" color="orange">
+                                                Last
+                                            </Badge>
+                                        )}
+                                    </Group>
+                                    <Text size="sm" color="dimmed" mb="sm">
+                                        {playerStats.judged ? (
+                                            <>
+                                                Bid <b>{playerStats.hands}</b> — tap to change
+                                            </>
+                                        ) : (
+                                            'How many hands?'
+                                        )}
+                                    </Text>
+                                    <div className="bid-grid">
+                                        {bids.map((hands) => {
+                                            const restricted = isRestricted(player, hands);
+                                            const selected = playerStats.judged && playerStats.hands === hands;
+                                            return (
+                                                <button
+                                                    type="button"
+                                                    key={hands}
+                                                    className={`bid-button ${selected ? 'selected' : ''}`}
+                                                    aria-pressed={selected}
+                                                    aria-label={`${player} bids ${hands}`}
+                                                    disabled={restricted}
+                                                    onClick={() => handlePlayerHandClick(player, hands)}
+                                                >
+                                                    {hands}
+                                                </button>
+                                            );
+                                        })}
+                                    </div>
+                                    {isLast && lastPlayerCompulsory >= 0 && lastPlayerCompulsory <= play.currentNoOfCards && (
+                                        <Text size="xs" mt="sm" className="restricted-note">
+                                            Can’t bid {lastPlayerCompulsory} — total would equal the cards dealt
+                                        </Text>
+                                    )}
+                                </Card>
+                            </Carousel.Slide>
+                        );
+                    })}
+                </Carousel>
+            )}
 
-                <Table m={'1rem'}>
-                    <thead>
-                        <tr>
-                            <th style={{ textAlign: 'left', padding: '10px' }}>Name</th>
-                            <th style={{ textAlign: 'left', padding: '10px' }}>Hands</th>
-                            <th style={{ textAlign: 'left', padding: '10px' }}>Status</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {Object.keys(play.currentGame).map((player, index) => {
-                            return (
-                                <tr key={index}>
-                                    <td style={{ margin: '10px 0' }}>{player}</td>
-                                    <td>{play.currentGame[player].hands}</td>
-                                    <td>{play.currentGame[player].judged ? 'Judged' : 'Pending'}</td>
-                                </tr>
-                            );
-                        })}
-                    </tbody>
-                </Table>
+            <div className="action-bar">
+                <div className="action-bar-inner">
+                    <Button variant="default" size="md" leftIcon={<UilStopCircle size={18} />} onClick={() => setEndGameModal(true)}>
+                        End
+                    </Button>
+                    <Tooltip label="Lock screen" withinPortal>
+                        <ActionIcon variant="default" size={42} radius="md" aria-label="Lock screen" disabled={!canPlay} onClick={() => canPlay && setOpenLockModal(true)}>
+                            <UilLock size={20} />
+                        </ActionIcon>
+                    </Tooltip>
+                    <Button size="md" className="action-primary" rightIcon={<UilArrowRight size={18} />} disabled={!canPlay} onClick={openResults}>
+                        {judgedCount < players.length ? `Play (${judgedCount}/${players.length} bid)` : 'Play'}
+                    </Button>
+                </div>
+            </div>
+
+            <Modal opened={gameInfoModal} onClose={() => setGameInfoModal(false)} title={<Text fw={700}>Round {play.currentGameNo}</Text>}>
+                <Group spacing="sm" mb="md">
+                    <TrumpIcon trump={play.currentTrump} size={32} />
+                    <div>
+                        <Text fw={700}>{cardsLabel}</Text>
+                        <Text size="sm" color="dimmed">
+                            Trump: {play.currentTrump}
+                        </Text>
+                    </div>
+                </Group>
+                <Group spacing="xs" mb="md">
+                    <Badge variant="light">Leads: {play.currentFirstPlayer}</Badge>
+                    <Badge variant="light" color="orange">
+                        Last: {play.currentLastPlayer}
+                    </Badge>
+                    <Badge variant="light" color={canPlay ? 'gray' : 'red'}>
+                        Bids: {currentSum}/{play.currentNoOfCards}
+                    </Badge>
+                </Group>
+                {players.map((player) => (
+                    <Group key={player} position="apart" className="info-row">
+                        <Text>{player}</Text>
+                        <Group spacing="xs">
+                            <Text fw={700}>{play.currentGame[player].hands}</Text>
+                            <Badge size="sm" variant="dot" color={play.currentGame[player].judged ? 'teal' : 'gray'}>
+                                {play.currentGame[player].judged ? 'Bid' : 'Pending'}
+                            </Badge>
+                        </Group>
+                    </Group>
+                ))}
             </Modal>
-            <Modal overlayProps={{ opacity: 0.55, blur: 3 }} className="lockscreen-modal" opened={openLockModal} onClose={() => setOpenLockModal(false)} centered withCloseButton={false}>
-                <Flex style={{ cursor: 'pointer', marginBottom: '10px' }} align={'end'} justify={'end'} width="100%" onClick={() => setOpenLockModal(false)}>
-                    <UilMultiply />
-                </Flex>
-                <div className="fullscreen">
+
+            <Modal opened={openLockModal} onClose={() => setOpenLockModal(false)} fullScreen={isMobile} size="lg" withCloseButton={false} padding={0} className="lockscreen-modal">
+                <div className={`fullscreen ${isMobile ? 'is-full' : ''}`}>
                     <LockScreen />
+                    <ActionIcon className="lockscreen-close" variant="default" size="lg" radius="xl" aria-label="Close lock screen" onClick={() => setOpenLockModal(false)}>
+                        <UilTimes size={18} />
+                    </ActionIcon>
                     <div className="lockscreen-btns">
-                        <Button
-                            leftIcon={<UilPlay size="1rem" />}
-                            disabled={currentSum === play.currentNoOfCards}
-                            style={{
-                                display: 'flex',
-                                justifyContent: 'center',
-                                cursor: currentSum !== play.currentNoOfCards ? 'pointer' : 'not-allowed',
-                            }}
-                            onClick={() => {
-                                if (currentSum !== play.currentNoOfCards) {
-                                    setOpenEnterScoreModal(true);
-                                    setOpenLockModal(false);
-                                }
-                            }}
-                        >
-                            Play
+                        <Text fw={700} fz="xl" ta="center">
+                            Round {play.currentGameNo} in play
+                        </Text>
+                        <Button size="lg" leftIcon={<UilPlay size={18} />} disabled={!canPlay} onClick={openResults}>
+                            Enter results
                         </Button>
-                        <Button
-                            leftIcon={<UilEdit size="1rem" />}
-                            style={{
-                                display: 'flex',
-                                justifyContent: 'center',
-                                cursor: currentSum !== play.currentNoOfCards ? 'pointer' : 'not-allowed',
-                            }}
-                            onClick={() => setOpenLockModal(false)}
-                        >
-                            Back
+                        <Button size="lg" variant="default" onClick={() => setOpenLockModal(false)}>
+                            Back to bids
                         </Button>
                     </div>
                 </div>
             </Modal>
-            <Modal overlayProps={{ opacity: 0.55, blur: 3 }} style={{ fontSize: '1.4rem' }} opened={openEnterScoreModal} onClose={() => setOpenEnterScoreModal(false)} title={'Game Result'} centered>
-                {Object.keys(play.currentGame).map((player, index) => {
+
+            <Modal opened={openEnterScoreModal} onClose={() => setOpenEnterScoreModal(false)} title={<Text fw={700}>Round {play.currentGameNo} results</Text>}>
+                <Text size="sm" color="dimmed" mb="sm">
+                    Switch off anyone who missed their bid.
+                </Text>
+                {players.map((player) => {
+                    const won = play.currentGame[player].won;
                     return (
-                        <Flex m={'0.6rem 0.4rem'} align={'center'} key={index}>
-                            <Text style={{ width: '70%' }} mr={'1rem'}>
-                                {player} ({play.currentGame[player].hands})
-                            </Text>
-                            <Switch style={{ width: '30%' }} size="lg" color={theme.colorScheme === 'dark' ? 'gray' : 'dark'} checked={play.currentGame[player].won} onLabel={<UilCheckCircle color={theme.colors.teal[theme.fn.primaryShade()]} />} offLabel={<UilTimesCircle color={theme.colors.red[theme.fn.primaryShade()]} />} onChange={(event) => updateWinStat(player, event.currentTarget.checked)} />
-                        </Flex>
+                        <Group key={player} position="apart" noWrap className={`result-row ${won ? 'is-won' : 'is-lost'}`}>
+                            <div style={{ minWidth: 0 }}>
+                                <Text fw={600} truncate>
+                                    {player}
+                                </Text>
+                                <Text size="xs" color="dimmed">
+                                    Bid {play.currentGame[player].hands} · {won ? 'Made it' : 'Missed'}
+                                </Text>
+                            </div>
+                            <Switch
+                                size="lg"
+                                aria-label={`${player} made their bid`}
+                                checked={won}
+                                onLabel={<UilCheckCircle size={16} />}
+                                offLabel={<UilTimesCircle size={16} />}
+                                color="teal"
+                                onChange={(event) => updateCurrentGamePlayer(player, { won: event.currentTarget.checked })}
+                            />
+                        </Group>
                     );
                 })}
-                <Button
-                    w={'80%'}
-                    style={{
-                        display: 'flex',
-                        justifyContent: 'center',
-                        margin: '1rem auto',
-                    }}
-                    onClick={initiateNextGame}
-                >
-                    Next Game
+                <Button fullWidth size="md" mt="lg" rightIcon={<UilArrowRight size={18} />} onClick={initiateNextGame}>
+                    Next round
                 </Button>
             </Modal>
-            <Modal overlayProps={{ opacity: 0.55, blur: 3 }} style={{ fontSize: '1.4rem' }} opened={endGameModal} onClose={() => setEndGameModal(false)} title={'Confirm End?'} centered>
-                <Text>Do you want to stop the game?</Text>
-                <Group>
-                    <Button
-                        w={'80%'}
-                        style={{
-                            display: 'flex',
-                            justifyContent: 'center',
-                            margin: '10px auto 0 auto',
-                        }}
-                        onClick={() => setEndGameModal(false)}
-                    >
-                        Continue Game
+
+            <Modal opened={endGameModal} onClose={() => setEndGameModal(false)} title={<Text fw={700}>End the game?</Text>}>
+                <Text>You’ll see the final scoreboard. You can still come back to this round from there.</Text>
+                <Group mt="lg" position="right">
+                    <Button variant="default" onClick={() => setEndGameModal(false)}>
+                        Keep playing
                     </Button>
-                    <Button
-                        variant="outline"
-                        w={'80%'}
-                        style={{
-                            display: 'flex',
-                            justifyContent: 'center',
-                            margin: '0 auto',
-                        }}
-                        onClick={() => navigate('/end-game')}
-                    >
-                        Yes, Exit
+                    <Button color="red" onClick={() => navigate('/end-game')}>
+                        End game
                     </Button>
                 </Group>
             </Modal>
-            <Affix position={{ bottom: rem(20) }} w={'100%'}>
-                <Transition transition="slide-up" mounted={true}>
-                    {(transitionStyles) => (
-                        <Group style={{ justifyContent: 'center', zIndex: 1000 }}>
-                            {!openLockModal && (
-                                <>
-                                    <Button leftIcon={<UilStopCircle size="1rem" />} style={transitionStyles} onClick={() => setEndGameModal(true)}>
-                                        End Game
-                                    </Button>
-                                    <Button
-                                        leftIcon={<UilPlay size="1rem" />}
-                                        disabled={currentSum === play.currentNoOfCards}
-                                        style={{
-                                            display: 'flex',
-                                            justifyContent: 'center',
-                                            cursor: currentSum !== play.currentNoOfCards ? 'pointer' : 'not-allowed',
-                                        }}
-                                        onClick={() => {
-                                            if (currentSum !== play.currentNoOfCards) {
-                                                setOpenEnterScoreModal(true);
-                                                setOpenLockModal(false);
-                                            }
-                                        }}
-                                    >
-                                        Play
-                                    </Button>
-                                    {!openLockModal && <UilLock className="lock-screen lockscreen-icon" onClick={() => currentSum !== play.currentNoOfCards && setOpenLockModal(true)} />}
-                                </>
-                            )}
-                        </Group>
-                    )}
-                </Transition>
-            </Affix>
         </div>
     );
 };

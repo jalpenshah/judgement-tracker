@@ -2,6 +2,12 @@
 
 This project was bootstrapped with [Create React App](https://github.com/facebook/create-react-app).
 
+## Trump options
+
+No Trump is disabled by default. Enable it under Setup > Trumps to include
+rounds with no trump suit, and use the arrows or drag handle to set its place
+in the rotation. Existing saved trump selections remain unchanged.
+
 ## Available Scripts
 
 In the project directory, you can run:

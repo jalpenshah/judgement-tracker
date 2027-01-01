@@ -1,13 +1,13 @@
 .content {
-  margin: 0 1.5rem;
-  padding: 0.5rem 0;
-  height: calc(100vh - 10rem - 95px);
+  width: 100%;
+  max-width: var(--app-max-width);
+  margin: 0 auto;
+  padding: 1.5rem var(--app-gutter) 2.5rem;
+  flex: 1;
 }
 
-@media only screen and (max-width: 480px) {
+@media (max-width: 36em) {
   .content {
-    margin: 0 1.5rem;
-    padding: 0.5rem 0;
-    height: calc(100vh - 19rem);
+    padding-top: 1rem;
   }
 }

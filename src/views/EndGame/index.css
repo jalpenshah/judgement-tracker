@@ -1,13 +1,130 @@
-.wordwrap > td,
-.wordwrap > th {
-  word-wrap: break-word;
-  padding: 0.8rem 0.25rem !important;
-  max-width: 75px;
+.winner-card {
+  position: relative;
+  overflow: hidden;
 }
 
-.table-wrapper th:first-child,
-.table-wrapper td:first-child {
+.winner-content {
+  position: relative;
+  z-index: 3;
+}
+
+.standing-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem 1.25rem;
+  border-top: 1px solid var(--app-border);
+}
+
+.rank {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  flex: none;
+  border-radius: 50%;
+  background: var(--app-surface-2);
+  font-weight: 800;
+}
+
+.rank-1 {
+  background: #fcc419;
+  color: #1a1b1e;
+}
+
+.rank-2 {
+  background: #ced4da;
+  color: #1a1b1e;
+}
+
+.rank-3 {
+  background: #e8a06a;
+  color: #1a1b1e;
+}
+
+.standing-name {
+  flex: 1;
+  min-width: 0;
+}
+
+.standing-score {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.table-wrapper {
+  overflow-x: auto;
+  border-top: 1px solid var(--app-border);
+  -webkit-overflow-scrolling: touch;
+}
+
+.scorecard {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.scorecard th,
+.scorecard td {
+  min-width: 3.75rem;
+  padding: 0.5rem 0.4rem;
+  border-bottom: 1px solid var(--app-border);
+  text-align: center;
+  white-space: nowrap;
+}
+
+.scorecard tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.scorecard th {
+  font-weight: 600;
+}
+
+.round-head {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+
+.round-cards,
+.cell-bid {
+  font-size: 0.75rem;
+  opacity: 0.65;
+}
+
+.cell-score {
+  font-weight: 700;
+}
+
+.scorecard td.is-won {
+  background: var(--app-win);
+}
+
+.scorecard td.is-lost {
+  background: var(--app-lose);
+}
+
+.scorecard .sticky-col {
   position: sticky;
   left: 0;
   z-index: 1;
+  min-width: 6rem;
+  max-width: 9rem;
+  padding-left: 1.25rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-align: left;
+  font-weight: 600;
+  background: var(--app-surface);
+  box-shadow: 1px 0 0 var(--app-border);
+}
+
+.scorecard .total-col {
+  font-weight: 800;
+  padding-right: 1.25rem;
 }

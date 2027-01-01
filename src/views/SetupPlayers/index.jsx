@@ -1,145 +1,139 @@
 import React, { useState, useEffect } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import { DragDropContext, Draggable } from 'react-beautiful-dnd';
-import { StrictModeDroppable } from '../../components/Droppable'
-import GradientText from '../../components/GradientText';
-import { useNavigate } from 'react-router-dom';
+import { ActionIcon, Anchor, Badge, Button, Card, Group, Paper, Text, Title, Tooltip } from '@mantine/core';
+import { UilDraggabledots, UilTrashAlt, UilPlayCircle } from '@iconscout/react-unicons';
 import './index.css';
-import { useDisclosure } from '@mantine/hooks';
-import { Text, Button, Input, Modal, Notification, Table, Alert } from '@mantine/core';
-import { UilPlusCircle, UilAlignCenterV, UilTrashAlt, UilPlayCircle, UilExclamationTriangle } from '@iconscout/react-unicons';
-import { useGameContent, isGameInProgress } from "../../contexts/GameContext";
+import { StrictModeDroppable } from '../../components/Droppable';
+import PageHeader from '../../components/PageHeader';
+import AddPlayerInput from '../../components/AddPlayerInput';
+import TrumpIcon from '../../components/TrumpIcon';
+import { useGameContent, isGameInProgress } from '../../contexts/GameContext';
 import { defaultTrumps } from '../../utils/constants';
 
+const minPlayers = 3;
+
 const SetupPlayers = () => {
-    const [opened, { open: openModal, close: closeModal }] = useDisclosure(false);
     const navigate = useNavigate();
-    const { setup, play, setPlay, startGame } = useGameContent()
-    const gameInProgress = isGameInProgress(play)
+    const { setup, play, setPlay, startGame } = useGameContent();
+    const gameInProgress = isGameInProgress(play);
+    const trumps = setup.trumps.length > 0 ? setup.trumps : defaultTrumps;
 
-    const [valid, setValid] = useState(true)
-    const allTrumps = setup.trumps.length === defaultTrumps.length
-    const defaultTrumpOrder = setup.trumps.join() === defaultTrumps.join()
-
-    const [player, setPlayer] = useState('')
     // Restore the line-up being built if the page was reloaded (e.g. after switching apps on mobile)
-    const [players, setPlayers] = useState(() => (!gameInProgress && play.players.length > 0 ? play.players : setup.players))
+    const [players, setPlayers] = useState(() => (!gameInProgress && play.players.length > 0 ? play.players : setup.players));
 
     useEffect(() => {
         // Keep the draft line-up saved, but never touch the players of a game that is already running
-        setPlay((prev) => (isGameInProgress(prev) ? prev : { ...prev, players }))
-    }, [players, setPlay])
-
-    const addPlayer = () => {
-        if ((/^[a-zA-Z][a-zA-Z0-9]{2,15}$/.test(player)) && !players.includes(player)) {
-            setPlayers([...players, player])
-            closeModal()
-            setPlayer('')
-        }
-    }
-    const removePlayer = (rplayer) => {
-        setPlayers(players.filter(cplayer => cplayer !== rplayer))
-    }
+        setPlay((prev) => (isGameInProgress(prev) ? prev : { ...prev, players }));
+    }, [players, setPlay]);
 
     const playGame = () => {
-        if (players.length > 2) {
-            setValid(true)
-            startGame(players)
+        if (players.length >= minPlayers) {
+            startGame(players);
             // Replace so the back button from the game doesn't land on this screen again
-            navigate('/game', { replace: true })
-        } else {
-            setValid(false)
+            navigate('/game', { replace: true });
         }
-    }
+    };
 
-    const onDragEnd = e => {
+    const onDragEnd = (e) => {
         if (!e.destination) {
             return;
         }
-        const sorted = reorder(players, e.source.index, e.destination.index);
+        const sorted = Array.from(players);
+        const [removed] = sorted.splice(e.source.index, 1);
+        sorted.splice(e.destination.index, 0, removed);
         setPlayers(sorted);
     };
 
-    const reorder = (list, startIndex, endIndex) => {
-        const result = Array.from(list);
-        const [removed] = result.splice(startIndex, 1);
-        result.splice(endIndex, 0, removed);
-        return result;
-    };
-
     return (
-        <div className="setup-page">
-            <h1 className="content-header">Setup Players</h1>
-            {!valid &&
-                <Alert className='margin-vertical' icon={<UilExclamationTriangle />} title="Error!" color="red">
-                    Please add atleast 3 players to start game!
-                </Alert>
-            }
+        <div className="setup-players-page">
+            <PageHeader title="New game" description="Add players in seating order — the first player leads round 1." backTo="/" backLabel="Home" />
 
-            <Alert className='margin-vertical' variant="light" color="blue" title="Note">
-                <Text><li>Playing with {setup.noOfPacks} pack of cards</li></Text>
-                {!defaultTrumpOrder && <div><li>
-                    {allTrumps
-                        ? 'Trumps will be played in the below order! Go to Setup page, if you wish to update!'
-                        : 'You have selected only below trumps to play the game, in this order! Go to Setup page, if you wish to update!'}
-                    <div style={{ fontWeight: 600 }}><GradientText>{setup.trumps.join(', ')}</GradientText></div>
-                </li></div>
-                }
-            </Alert>
-            <Button variant='light' leftIcon={<UilPlusCircle />} onClick={openModal}>Player</Button>
-            {players.length > 0 &&
-                <DragDropContext onDragEnd={onDragEnd}>
-                    <StrictModeDroppable droppableId="Table">
-                        {provided => (
-                            <Table withBorder className='margin-vertical' {...provided.droppableProps} ref={provided.innerRef}>
-                                <thead>
-                                    <tr>
-                                        <th></th>
-                                        <th style={{ width: '70%' }}>Name</th>
-                                        <th>Delete</th>
-                                    </tr>
-                                </thead>
-                                <tbody>{
-                                    players.map((player, index) => (
-                                        <Draggable
-                                            key={player}
-                                            draggableId={player}
-                                            index={index}
-                                        >
-                                            {provided => (
-                                                <tr key={player} ref={provided.innerRef}
-                                                    {...provided.draggableProps}
-                                                    {...provided.dragHandleProps}>
-                                                    <td><UilAlignCenterV /></td>
-                                                    <td>{player}</td>
-                                                    <td><UilTrashAlt style={{ cursor: 'pointer' }} onClick={() => removePlayer(player)} /></td>
-                                                </tr>
+            <Card mb="lg" className="game-summary">
+                <Group position="apart" spacing="sm">
+                    <Group spacing="xs">
+                        <Badge size="lg" variant="light" tt="none">
+                            {setup.noOfPacks || 1} {Number(setup.noOfPacks) === 1 ? 'pack' : 'packs'}
+                        </Badge>
+                        <Text size="sm" color="dimmed">
+                            Trump order
+                        </Text>
+                        <Group spacing={6} className="trump-strip">
+                            {trumps.map((trump) => (
+                                <Tooltip key={trump} label={trump} withinPortal>
+                                    <span className="trump-chip">
+                                        <TrumpIcon trump={trump} size={24} />
+                                    </span>
+                                </Tooltip>
+                            ))}
+                        </Group>
+                    </Group>
+                    <Anchor component={Link} to="/setup" size="sm">
+                        Edit in Setup
+                    </Anchor>
+                </Group>
+            </Card>
+
+            <Card>
+                <Group position="apart" mb="md">
+                    <Title order={4}>Players</Title>
+                    <Badge variant="light" color={players.length >= minPlayers ? 'teal' : 'gray'}>
+                        {players.length} added
+                    </Badge>
+                </Group>
+                <AddPlayerInput players={players} onAdd={(player) => setPlayers([...players, player])} />
+                {players.length > 0 ? (
+                    <DragDropContext onDragEnd={onDragEnd}>
+                        <StrictModeDroppable droppableId="players">
+                            {(provided) => (
+                                <div className="player-list" {...provided.droppableProps} ref={provided.innerRef}>
+                                    {players.map((player, index) => (
+                                        <Draggable key={player} draggableId={player} index={index}>
+                                            {(provided, snapshot) => (
+                                                <Paper withBorder radius="md" className={`player-row ${snapshot.isDragging ? 'is-dragging' : ''}`} ref={provided.innerRef} {...provided.draggableProps}>
+                                                    <span className="player-handle" aria-label={`Drag ${player}`} {...provided.dragHandleProps}>
+                                                        <UilDraggabledots size={20} />
+                                                    </span>
+                                                    <span className="player-seat">{index + 1}</span>
+                                                    <Text fw={600} className="player-name">
+                                                        {player}
+                                                    </Text>
+                                                    {index === 0 && (
+                                                        <Badge size="sm" variant="light">
+                                                            Leads
+                                                        </Badge>
+                                                    )}
+                                                    <ActionIcon color="red" variant="subtle" aria-label={`Remove ${player}`} onClick={() => setPlayers(players.filter((p) => p !== player))}>
+                                                        <UilTrashAlt size={18} />
+                                                    </ActionIcon>
+                                                </Paper>
                                             )}
                                         </Draggable>
-                                    ))
-                                }
-                                    {provided.placeholder}</tbody>
-                            </Table>
-                        )}
-                    </StrictModeDroppable>
-                </DragDropContext>
-            }
-            <Modal opened={opened} onClose={closeModal} title="Add Player" centered>
-                <Notification title="Info">
-                    Enter player name and click on Add button. You can add a frequent player in the Setup screen.
-                </Notification>
-                <Input data-autofocus className='margin-vertical' value={player}
-                    onChange={(e) => setPlayer(e.target.value)}
-                    onKeyDown={(e) => e.key === "Enter" && addPlayer()} />
-                <Button variant='light' leftIcon={<UilPlusCircle />} onClick={() => addPlayer()}>Add</Button>
-            </Modal>
+                                    ))}
+                                    {provided.placeholder}
+                                </div>
+                            )}
+                        </StrictModeDroppable>
+                    </DragDropContext>
+                ) : (
+                    <Text color="dimmed" size="sm" mt="md">
+                        No players yet. Add at least {minPlayers} to start.
+                    </Text>
+                )}
+            </Card>
 
-            {
-                players.length > 0 &&
-                <Button variant='light' leftIcon={<UilPlayCircle />} onClick={() => playGame()} className='play-game-btn margin-vertical-4'>Play</Button>
-            }
-
-        </div >
-    )
-}
+            <div className="start-bar">
+                <Button size="lg" fullWidth leftIcon={<UilPlayCircle />} disabled={players.length < minPlayers} onClick={playGame}>
+                    Start game
+                </Button>
+                {players.length < minPlayers && (
+                    <Text size="xs" color="dimmed" ta="center" mt={6}>
+                        Add {minPlayers - players.length} more {minPlayers - players.length === 1 ? 'player' : 'players'} to start
+                    </Text>
+                )}
+            </div>
+        </div>
+    );
+};
 
 export default SetupPlayers;

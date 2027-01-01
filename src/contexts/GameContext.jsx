@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useState, useCallback } from 'react';
-import { defaultMaxGameSet, defaultNegativeMultiplier, defaultPositiveFormula, defaultTrumps, defaultPacks } from '../utils/constants';
+import { availableTrumps, defaultMaxGameSet, defaultNegativeMultiplier, defaultPositiveFormula, defaultTrumps, defaultPacks } from '../utils/constants';
 import usePersistentState from '../hooks/usePersistentState';
 
 export const GameContext = createContext();
@@ -9,7 +9,7 @@ const initialSetup = {
     negativeMultiplier: defaultNegativeMultiplier,
     positiveFormula: defaultPositiveFormula,
     trumps: defaultTrumps,
-    trumpOrder: defaultTrumps,
+    trumpOrder: availableTrumps,
     noOfPacks: defaultPacks,
     maxGamesSet: defaultMaxGameSet,
 };
@@ -30,14 +30,14 @@ const initialPlay = {
 
 const isObject = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
 
-const validTrumps = (list) => (Array.isArray(list) ? list.filter((trump, index) => defaultTrumps.includes(trump) && list.indexOf(trump) === index) : []);
+const validTrumps = (list) => (Array.isArray(list) ? list.filter((trump, index) => availableTrumps.includes(trump) && list.indexOf(trump) === index) : []);
 
 const normalizeSetup = (stored) => {
     const setup = { ...initialSetup, ...(isObject(stored) ? stored : {}) };
     const selected = Array.isArray(setup.trumps) ? validTrumps(setup.trumps) : defaultTrumps;
     // Full play order of every trump (selected or not), so a re-selected trump keeps its position
     const ordered = validTrumps(setup.trumpOrder).length > 0 ? validTrumps(setup.trumpOrder) : selected;
-    const trumpOrder = [...ordered, ...defaultTrumps.filter((trump) => !ordered.includes(trump))];
+    const trumpOrder = [...ordered, ...availableTrumps.filter((trump) => !ordered.includes(trump))];
     return {
         ...setup,
         players: Array.isArray(setup.players) ? setup.players : [],

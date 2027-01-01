@@ -1,10 +1,60 @@
-.play-game-btn {
-    width: 100%;
-    display: flex;
-    justify-content: center;
+.setup-players-page {
+  max-width: 720px;
+  margin: 0 auto;
 }
 
-.play-game-btn button {
-    width: 80%;
-    height: 3rem;
+.trump-chip {
+  display: inline-flex;
+}
+
+.player-list {
+  margin-top: 1rem;
+}
+
+.player-row {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.4rem 0.5rem 0.4rem 0.3rem;
+  margin-bottom: 0.5rem;
+}
+
+.player-row.is-dragging {
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.25);
+}
+
+.player-handle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2.5rem;
+  flex: none;
+  cursor: grab;
+  touch-action: none;
+  opacity: 0.6;
+}
+
+.player-seat {
+  width: 1.5rem;
+  flex: none;
+  text-align: center;
+  font-weight: 700;
+  opacity: 0.6;
+}
+
+.player-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.start-bar {
+  position: sticky;
+  bottom: 0;
+  margin-top: 1.5rem;
+  padding: 0.75rem 0 max(0.75rem, env(safe-area-inset-bottom));
+  background: linear-gradient(to top, var(--app-bg) 75%, transparent);
 }

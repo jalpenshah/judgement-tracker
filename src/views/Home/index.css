@@ -1,18 +1,41 @@
 .home-page {
-  height: inherit;
-  display: flex;
-  align-items: center;
-  flex-direction: column;
-  justify-content: center;
+  max-width: 720px;
+  margin: 0 auto;
+  padding-top: 2rem;
 }
-.button {
-  width: 80%;
-  height: 100px;
-  cursor: pointer;
-  margin: 0.4rem;
-  border: 1px solid gray;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: transparent;
+
+.home-hero {
+  margin-bottom: 2rem;
+}
+
+.home-title {
+  font-size: clamp(2rem, 6vw, 3rem);
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+}
+
+.action-card {
+  display: block;
+  width: 100%;
+  transition: transform 150ms ease, box-shadow 150ms ease;
+}
+
+.action-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+}
+
+.action-card-arrow {
+  flex: none;
+  opacity: 0.5;
+}
+
+@media (max-width: 36em) {
+  .home-page {
+    padding-top: 0.5rem;
+  }
+
+  .resume-button {
+    width: 100%;
+  }
 }

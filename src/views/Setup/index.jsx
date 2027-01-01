@@ -1,316 +1,205 @@
-import React, { useState } from 'react';
+import React from 'react';
 import './index.css';
-import { useDisclosure } from '@mantine/hooks';
 import { DragDropContext, Draggable } from 'react-beautiful-dnd';
-import {
-  Accordion,
-  ActionIcon,
-  Button,
-  Input,
-  Checkbox,
-  Modal,
-  Notification,
-  Table,
-} from '@mantine/core';
-import {
-  UilPlusCircle,
-  UilHeartSign,
-  UilSpade,
-  UilClub,
-  UilDiamond,
-  UilCreativeCommonsPd,
-  UilTrashAlt,
-  UilPrevious,
-  UilDraggabledots,
-  UilAngleUp,
-  UilAngleDown,
-} from '@iconscout/react-unicons';
+import { ActionIcon, Badge, Card, CloseButton, Group, Paper, SimpleGrid, Stack, Switch, Text, TextInput, ThemeIcon, Title } from '@mantine/core';
+import { UilUsersAlt, UilSlidersV, UilLayerGroup, UilDraggabledots, UilAngleUp, UilAngleDown } from '@iconscout/react-unicons';
 import { useGameContent } from '../../contexts/GameContext';
 import { StrictModeDroppable } from '../../components/Droppable';
-import { NavLink } from 'react-router-dom';
+import PageHeader from '../../components/PageHeader';
+import AddPlayerInput from '../../components/AddPlayerInput';
+import TrumpIcon from '../../components/TrumpIcon';
 
-const trumpIcons = {
-  Hearts: UilHeartSign,
-  Spades: UilSpade,
-  Diamonds: UilDiamond,
-  Clubs: UilClub,
-  Cut: UilCreativeCommonsPd,
-};
+const SectionCard = ({ icon: Icon, color, title, description, aside, children }) => (
+    <Card>
+        <Group position="apart" align="flex-start" noWrap mb="md">
+            <Group noWrap spacing="sm" align="flex-start">
+                <ThemeIcon size={38} radius="md" variant="light" color={color}>
+                    <Icon size={20} />
+                </ThemeIcon>
+                <div>
+                    <Title order={4}>{title}</Title>
+                    <Text color="dimmed" size="sm">
+                        {description}
+                    </Text>
+                </div>
+            </Group>
+            {aside}
+        </Group>
+        {children}
+    </Card>
+);
 
 const Setup = () => {
-  const [opened, { open: openModal, close: closeModal }] = useDisclosure(false);
-  const { setup, setSetup } = useGameContent();
+    const { setup, setSetup } = useGameContent();
+    const { players, negativeMultiplier, positiveFormula, maxGamesSet, noOfPacks, trumps, trumpOrder } = setup;
 
-  const [player, setPlayer] = useState('');
-  const { players, negativeMultiplier, positiveFormula, maxGamesSet, noOfPacks, trumps, trumpOrder } = setup;
+    // Functional updates so several quick edits never overwrite each other with a stale setup
+    const updateSetup = (changes) => setSetup((prev) => ({ ...prev, ...changes }));
 
-  // Functional updates so several quick edits never overwrite each other with a stale setup
-  const updateSetup = (changes) => setSetup((prev) => ({ ...prev, ...changes }));
-  const setPlayers = (value) => updateSetup({ players: value });
-  const setNegativeMultiplier = (value) => updateSetup({ negativeMultiplier: value });
-  const setPositiveFormula = (value) => updateSetup({ positiveFormula: value });
-  const setMaxGamesSet = (value) => updateSetup({ maxGamesSet: value });
-  const setNoOfPacks = (value) => updateSetup({ noOfPacks: value });
+    // Selected trumps are always kept in the user's chosen order
+    const updateTrump = (selectedTrump, checked) => {
+        setSetup((prev) => ({
+            ...prev,
+            trumps: prev.trumpOrder.filter((trump) => (trump === selectedTrump ? checked : prev.trumps.includes(trump))),
+        }));
+    };
+    const moveTrump = (fromIndex, toIndex) => {
+        setSetup((prev) => {
+            if (toIndex < 0 || toIndex >= prev.trumpOrder.length || fromIndex === toIndex) {
+                return prev;
+            }
+            const order = [...prev.trumpOrder];
+            const [moved] = order.splice(fromIndex, 1);
+            order.splice(toIndex, 0, moved);
+            return {
+                ...prev,
+                trumpOrder: order,
+                trumps: order.filter((trump) => prev.trumps.includes(trump)),
+            };
+        });
+    };
+    const onTrumpDragEnd = (result) => {
+        if (result.destination) {
+            moveTrump(result.source.index, result.destination.index);
+        }
+    };
 
-  // Selected trumps are always kept in the user's chosen order
-  const updateTrump = (selectedTrump, checked) => {
-    setSetup((prev) => ({
-      ...prev,
-      trumps: prev.trumpOrder.filter((trump) =>
-        trump === selectedTrump ? checked : prev.trumps.includes(trump)
-      ),
-    }));
-  };
-  const moveTrump = (fromIndex, toIndex) => {
-    setSetup((prev) => {
-      if (toIndex < 0 || toIndex >= prev.trumpOrder.length || fromIndex === toIndex) {
-        return prev;
-      }
-      const order = [...prev.trumpOrder];
-      const [moved] = order.splice(fromIndex, 1);
-      order.splice(toIndex, 0, moved);
-      return {
-        ...prev,
-        trumpOrder: order,
-        trumps: order.filter((trump) => prev.trumps.includes(trump)),
-      };
-    });
-  };
-  const onTrumpDragEnd = (result) => {
-    if (result.destination) {
-      moveTrump(result.source.index, result.destination.index);
-    }
-  };
-  const addPlayer = () => {
-    if (
-      /^[a-zA-Z][a-zA-Z0-9]{2,15}$/.test(player) &&
-      !setup.players.includes(player)
-    ) {
-      setPlayers([...players, player]);
-      closeModal();
-      setPlayer('');
-    }
-  };
-  const removePlayer = (rplayer) => {
-    setPlayers(players.filter((cplayer) => cplayer !== rplayer));
-  };
+    return (
+        <div className="setup-page">
+            <PageHeader title="Setup" description="Defaults used every time you start a new game." backTo="/" backLabel="Home" />
+            <SimpleGrid cols={2} spacing="lg" breakpoints={[{ maxWidth: 'md', cols: 1 }]} style={{ alignItems: 'start' }}>
+                <Stack spacing="lg">
+                    <SectionCard
+                        icon={UilUsersAlt}
+                        color="teal"
+                        title="Frequent players"
+                        description="Pre-filled when you start a new game."
+                        aside={<Badge variant="light">{players.length}</Badge>}
+                    >
+                        <AddPlayerInput players={players} onAdd={(player) => updateSetup({ players: [...players, player] })} />
+                        {players.length > 0 ? (
+                            <Group spacing="xs" mt="md">
+                                {players.map((player) => (
+                                    <Badge
+                                        key={player}
+                                        size="lg"
+                                        radius="sm"
+                                        variant="outline"
+                                        color="gray"
+                                        tt="none"
+                                        pr={3}
+                                        rightSection={<CloseButton size="sm" radius="xl" aria-label={`Remove ${player}`} onClick={() => updateSetup({ players: players.filter((p) => p !== player) })} />}
+                                    >
+                                        {player}
+                                    </Badge>
+                                ))}
+                            </Group>
+                        ) : (
+                            <Text color="dimmed" size="sm" mt="sm">
+                                No players yet — you can also add them when starting a game.
+                            </Text>
+                        )}
+                    </SectionCard>
 
-  return (
-    <div className="setup-page">
-      <h1 className="content-header">Setup</h1>
-      <NavLink to={'/'}>
-        <Button
-          variant="light"
-          leftIcon={<UilPrevious />}
-          className="margin-vertical-4 font-size-3"
-        >
-          Back
-        </Button>
-      </NavLink>
-      <Accordion
-        variant="separated"
-        transitionDuration={400}
-        defaultValue="players"
-      >
-        <Accordion.Item value="players">
-          <Accordion.Control>Players</Accordion.Control>
-          <Accordion.Panel>
-            <Button
-              variant="light"
-              leftIcon={<UilPlusCircle />}
-              onClick={() => {
-                openModal();
-              }}
-            >
-              Player
-            </Button>
-            {players?.length > 0 && (
-              <Table withBorder className="margin-vertical">
-                <thead>
-                  <tr>
-                    <th style={{ width: '70%' }}>Name</th>
-                    <th>Delete</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {players.map((player, index) => (
-                    <React.Fragment key={index}>
-                      <tr key={player}>
-                        <td>{player}</td>
-                        <td>
-                          <UilTrashAlt
-                            style={{ cursor: 'pointer' }}
-                            onClick={() => removePlayer(player)}
-                          />
-                        </td>
-                      </tr>
-                    </React.Fragment>
-                  ))}
-                </tbody>
-              </Table>
-            )}
-            <Modal
-              opened={opened}
-              onClose={closeModal}
-              title="Add Player"
-              centered
-            >
-              <Notification title="Info">
-                Add players you play with frequently. You can also add players
-                while starting game.
-              </Notification>
-              <Input
-                data-autofocus
-                className="margin-vertical"
-                value={player}
-                onChange={(e) => setPlayer(e.target.value)}
-                onKeyDown={(e) => e.key === 'Enter' && addPlayer()}
-              />
-              <Button
-                variant="light"
-                leftIcon={<UilPlusCircle />}
-                onClick={() => addPlayer()}
-              >
-                Add
-              </Button>
-            </Modal>
-          </Accordion.Panel>
-        </Accordion.Item>
-        <Accordion.Item value="no-of-packs">
-          <Accordion.Control>No of Packs</Accordion.Control>
-          <Accordion.Panel>
-            <Notification title="Info">
-              Total number of pack of cards used to play the game
-            </Notification>
-            <Input
-              className="margin-vertical"
-              value={noOfPacks}
-              onChange={(e) =>
-                /^[0-9]{0,2}$/.test(e.target.value) &&
-                setNoOfPacks(e.target.value)
-              }
-            />
-          </Accordion.Panel>
-        </Accordion.Item>
-        <Accordion.Item value="trumps">
-          <Accordion.Control>Trumps</Accordion.Control>
-          <Accordion.Panel>
-            <Notification title="Info">
-              Rounds will be generated for the selected trumps, in the order
-              shown. Drag a trump or use the arrows to change the order.
-            </Notification>
-            <DragDropContext onDragEnd={onTrumpDragEnd}>
-              <StrictModeDroppable droppableId="trumps">
-                {(provided) => (
-                  <div
-                    className="margin-vertical"
-                    ref={provided.innerRef}
-                    {...provided.droppableProps}
-                  >
-                    {trumpOrder.map((trump, index) => {
-                      return (
-                        <Draggable key={trump} draggableId={trump} index={index}>
-                          {(provided) => (
-                            <div
-                              className="trump-row"
-                              ref={provided.innerRef}
-                              {...provided.draggableProps}
-                            >
-                              <span
-                                className="trump-handle"
-                                aria-label={`Drag ${trump}`}
-                                {...provided.dragHandleProps}
-                              >
-                                <UilDraggabledots />
-                              </span>
-                              <Checkbox
-                                icon={trumpIcons[trump]}
-                                label={trump}
-                                checked={trumps.includes(trump)}
-                                onChange={(e) =>
-                                  updateTrump(trump, e.currentTarget.checked)
-                                }
-                              />
-                              <ActionIcon
-                                aria-label={`Move ${trump} up`}
-                                disabled={index === 0}
-                                onClick={() => moveTrump(index, index - 1)}
-                              >
-                                <UilAngleUp />
-                              </ActionIcon>
-                              <ActionIcon
-                                aria-label={`Move ${trump} down`}
-                                disabled={index === trumpOrder.length - 1}
-                                onClick={() => moveTrump(index, index + 1)}
-                              >
-                                <UilAngleDown />
-                              </ActionIcon>
-                            </div>
-                          )}
-                        </Draggable>
-                      );
-                    })}
-                    {provided.placeholder}
-                  </div>
-                )}
-              </StrictModeDroppable>
-            </DragDropContext>
-          </Accordion.Panel>
-        </Accordion.Item>
-        <Accordion.Item value="negative-score">
-          <Accordion.Control>Negative Score Multiplier</Accordion.Control>
-          <Accordion.Panel>
-            <Notification title="Info">
-              This value will be used to as multiplier for lost games
-            </Notification>
-            <Input
-              className="margin-vertical"
-              value={negativeMultiplier}
-              onChange={(e) =>
-                /^-?[0-9]*$/.test(e.target.value) &&
-                setNegativeMultiplier(e.target.value)
-              }
-            />
-          </Accordion.Panel>
-        </Accordion.Item>
-        <Accordion.Item value="positive-score">
-          <Accordion.Control>Positive Score Formula</Accordion.Control>
-          <Accordion.Panel>
-            <Notification title="Info">
-              This value will be used to calculate the winning score. 'x' should be the value of the hands won in the game.
-              For eg. 10*x will result in 20, if the player said 2 hands and won. Similarly, 10+x will result in 13, if the player said 3 hands and won.
-            </Notification>
-            <Input
-              className="margin-vertical"
-              value={positiveFormula}
-              onChange={(e) =>
-                e.target.value.includes('x') &&
-                /^[x0-9+\-*/]+$/.test(e.target.value) &&
-                setPositiveFormula(e.target.value)
-              }
-            />
-          </Accordion.Panel>
-        </Accordion.Item>
-        <Accordion.Item value="max-game-set">
-          <Accordion.Control>Maximum Game Set to Play</Accordion.Control>
-          <Accordion.Panel>
-            <Notification title="Info">
-              This value will be used to compute max number of games to be
-              played
-            </Notification>
-            <Input
-              className="margin-vertical"
-              value={maxGamesSet}
-              onChange={(e) =>
-                /^[1-9]{0,1}$/.test(e.target.value) &&
-                setMaxGamesSet(e.target.value)
-              }
-            />
-          </Accordion.Panel>
-        </Accordion.Item>
-      </Accordion>
-    </div>
-  );
+                    <SectionCard icon={UilSlidersV} color="indigo" title="Rules & scoring" description="How rounds are dealt and scored.">
+                        <SimpleGrid cols={2} spacing="md" breakpoints={[{ maxWidth: 'xs', cols: 1 }]}>
+                            <TextInput
+                                label="Packs of cards"
+                                description="Decks shuffled together"
+                                inputMode="numeric"
+                                value={noOfPacks}
+                                onChange={(e) => /^[0-9]{0,2}$/.test(e.target.value) && updateSetup({ noOfPacks: e.target.value })}
+                            />
+                            <TextInput
+                                label="Game sets"
+                                description="Maximum game sets to play"
+                                inputMode="numeric"
+                                value={maxGamesSet}
+                                onChange={(e) => /^[1-9]{0,1}$/.test(e.target.value) && updateSetup({ maxGamesSet: e.target.value })}
+                            />
+                            <TextInput
+                                label="Win score formula"
+                                description="x = hands called, e.g. 10*x → 20 for 2"
+                                value={positiveFormula}
+                                onChange={(e) => e.target.value.includes('x') && /^[x0-9+\-*/]+$/.test(e.target.value) && updateSetup({ positiveFormula: e.target.value })}
+                            />
+                            <TextInput
+                                label="Loss multiplier"
+                                description="× hands called when a bid fails"
+                                inputMode="numeric"
+                                value={negativeMultiplier}
+                                onChange={(e) => /^-?[0-9]*$/.test(e.target.value) && updateSetup({ negativeMultiplier: e.target.value })}
+                            />
+                        </SimpleGrid>
+                    </SectionCard>
+                </Stack>
+
+                <SectionCard
+                    icon={UilLayerGroup}
+                    color="grape"
+                    title="Trumps"
+                    description="Rounds rotate through enabled trumps in this order. Drag or use the arrows to reorder."
+                    aside={
+                        <Badge variant="light" color="grape" style={{ flex: 'none' }}>
+                            {trumps.length}/{trumpOrder.length} on
+                        </Badge>
+                    }
+                >
+                    <DragDropContext onDragEnd={onTrumpDragEnd}>
+                        <StrictModeDroppable droppableId="trumps">
+                            {(provided) => (
+                                <div className="trump-list" ref={provided.innerRef} {...provided.droppableProps}>
+                                    {trumpOrder.map((trump, index) => {
+                                        const enabled = trumps.includes(trump);
+                                        const position = trumps.indexOf(trump) + 1;
+                                        return (
+                                            <Draggable key={trump} draggableId={trump} index={index}>
+                                                {(provided, snapshot) => (
+                                                    <Paper
+                                                        withBorder
+                                                        radius="md"
+                                                        className={`trump-row ${enabled ? '' : 'is-off'} ${snapshot.isDragging ? 'is-dragging' : ''}`}
+                                                        ref={provided.innerRef}
+                                                        {...provided.draggableProps}
+                                                    >
+                                                        <span className="trump-handle" aria-label={`Drag ${trump}`} {...provided.dragHandleProps}>
+                                                            <UilDraggabledots size={20} />
+                                                        </span>
+                                                        <span className="trump-position">{enabled ? position : '–'}</span>
+                                                        <span className="trump-icon">
+                                                            <TrumpIcon trump={trump} size={26} />
+                                                        </span>
+                                                        <Text fw={600} className="trump-name">
+                                                            {trump}
+                                                        </Text>
+                                                        <Group spacing={0} noWrap>
+                                                            <ActionIcon aria-label={`Move ${trump} up`} disabled={index === 0} onClick={() => moveTrump(index, index - 1)}>
+                                                                <UilAngleUp />
+                                                            </ActionIcon>
+                                                            <ActionIcon aria-label={`Move ${trump} down`} disabled={index === trumpOrder.length - 1} onClick={() => moveTrump(index, index + 1)}>
+                                                                <UilAngleDown />
+                                                            </ActionIcon>
+                                                        </Group>
+                                                        <Switch size="sm" aria-label={trump} checked={enabled} onChange={(e) => updateTrump(trump, e.currentTarget.checked)} />
+                                                    </Paper>
+                                                )}
+                                            </Draggable>
+                                        );
+                                    })}
+                                    {provided.placeholder}
+                                </div>
+                            )}
+                        </StrictModeDroppable>
+                    </DragDropContext>
+                    {trumps.length === 0 && (
+                        <Text color="dimmed" size="sm" mt="sm">
+                            With no trumps enabled, all five default trumps are used.
+                        </Text>
+                    )}
+                </SectionCard>
+            </SimpleGrid>
+        </div>
+    );
 };
 
 export default Setup;
