@@ -8,6 +8,15 @@ export const defaultNegativeMultiplier = -10;
 export const defaultPositiveFormula = '10*x';
 export const defaultMaxGameSet = 2;
 export const defaultPacks = 1;
+export const voiceLanguages = [
+  { value: 'en-IN', label: 'English (India)' },
+  { value: 'en-US', label: 'English (US)' },
+  { value: 'en-GB', label: 'English (UK)' },
+  { value: 'en-AU', label: 'English (Australia)' },
+];
+export const defaultVoiceLang = voiceLanguages.some((lang) => typeof navigator !== 'undefined' && lang.value === navigator.language)
+  ? navigator.language
+  : 'en-US';
 
 export const darkColors = [
   '#FAF0E6',

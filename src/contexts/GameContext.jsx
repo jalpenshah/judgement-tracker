@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useState, useCallback } from 'react';
-import { availableTrumps, defaultMaxGameSet, defaultNegativeMultiplier, defaultPositiveFormula, defaultTrumps, defaultPacks } from '../utils/constants';
+import { availableTrumps, defaultMaxGameSet, defaultNegativeMultiplier, defaultPositiveFormula, defaultTrumps, defaultPacks, defaultVoiceLang, voiceLanguages } from '../utils/constants';
 import usePersistentState from '../hooks/usePersistentState';
 
 export const GameContext = createContext();
@@ -12,6 +12,9 @@ const initialSetup = {
     trumpOrder: availableTrumps,
     noOfPacks: defaultPacks,
     maxGamesSet: defaultMaxGameSet,
+    voiceEnabled: false,
+    voiceSpeak: true,
+    voiceLang: defaultVoiceLang,
 };
 
 const initialPlay = {
@@ -44,6 +47,9 @@ const normalizeSetup = (stored) => {
         trumpOrder,
         trumps: trumpOrder.filter((trump) => selected.includes(trump)),
         positiveFormula: setup.positiveFormula || defaultPositiveFormula,
+        voiceEnabled: setup.voiceEnabled === true,
+        voiceSpeak: setup.voiceSpeak !== false,
+        voiceLang: voiceLanguages.some((lang) => lang.value === setup.voiceLang) ? setup.voiceLang : defaultVoiceLang,
     };
 };
 

@@ -1,13 +1,15 @@
 import React from 'react';
 import './index.css';
 import { DragDropContext, Draggable } from 'react-beautiful-dnd';
-import { ActionIcon, Badge, Card, CloseButton, Group, Paper, SimpleGrid, Stack, Switch, Text, TextInput, ThemeIcon, Title } from '@mantine/core';
-import { UilUsersAlt, UilSlidersV, UilLayerGroup, UilDraggabledots, UilAngleUp, UilAngleDown } from '@iconscout/react-unicons';
+import { ActionIcon, Alert, Badge, Card, CloseButton, Group, List, Paper, Select, SimpleGrid, Stack, Switch, Text, TextInput, ThemeIcon, Title } from '@mantine/core';
+import { UilUsersAlt, UilSlidersV, UilLayerGroup, UilDraggabledots, UilAngleUp, UilAngleDown, UilMicrophone } from '@iconscout/react-unicons';
 import { useGameContent } from '../../contexts/GameContext';
 import { StrictModeDroppable } from '../../components/Droppable';
 import PageHeader from '../../components/PageHeader';
 import AddPlayerInput from '../../components/AddPlayerInput';
 import TrumpIcon from '../../components/TrumpIcon';
+import { isVoiceSupported } from '../../voice/useSpeech';
+import { voiceLanguages } from '../../utils/constants';
 
 const SectionCard = ({ icon: Icon, color, title, description, aside, children }) => (
     <Card>
@@ -31,7 +33,8 @@ const SectionCard = ({ icon: Icon, color, title, description, aside, children })
 
 const Setup = () => {
     const { setup, setSetup } = useGameContent();
-    const { players, negativeMultiplier, positiveFormula, maxGamesSet, noOfPacks, trumps, trumpOrder } = setup;
+    const { players, negativeMultiplier, positiveFormula, maxGamesSet, noOfPacks, trumps, trumpOrder, voiceEnabled, voiceSpeak, voiceLang } = setup;
+    const voiceSupported = isVoiceSupported();
 
     // Functional updates so several quick edits never overwrite each other with a stale setup
     const updateSetup = (changes) => setSetup((prev) => ({ ...prev, ...changes }));
@@ -131,6 +134,45 @@ const Setup = () => {
                                 onChange={(e) => /^-?[0-9]*$/.test(e.target.value) && updateSetup({ negativeMultiplier: e.target.value })}
                             />
                         </SimpleGrid>
+                    </SectionCard>
+                    <SectionCard
+                        icon={UilMicrophone}
+                        color="orange"
+                        title="Voice control"
+                        description="Call out bids and results hands-free instead of tapping."
+                        aside={<Switch aria-label="Enable voice control" checked={voiceEnabled && voiceSupported} disabled={!voiceSupported} onChange={(e) => updateSetup({ voiceEnabled: e.currentTarget.checked })} />}
+                    >
+                        {!voiceSupported ? (
+                            <Alert color="orange" variant="light">
+                                This browser doesn’t support speech recognition. Use Chrome, Edge or Safari to enable voice control.
+                            </Alert>
+                        ) : voiceEnabled ? (
+                            <Stack spacing="md">
+                                <Switch
+                                    label="Read prompts aloud"
+                                    description="The phone says whose turn it is and repeats what it heard"
+                                    checked={voiceSpeak}
+                                    onChange={(e) => updateSetup({ voiceSpeak: e.currentTarget.checked })}
+                                />
+                                <Select label="Recognition language" data={voiceLanguages} value={voiceLang} onChange={(value) => value && updateSetup({ voiceLang: value })} withinPortal />
+                                <div>
+                                    <Text size="sm" fw={600} mb={4}>
+                                        During a game, tap <b>Start</b> once, put the phone down, and say:
+                                    </Text>
+                                    <List size="sm" spacing={2} c="dimmed">
+                                        <List.Item>“two” — when asked for a player’s bid (or “Carol one” anytime)</List.Item>
+                                        <List.Item>“undo”, “repeat”, “status” — fix a bid, hear the prompt or totals again</List.Item>
+                                        <List.Item>“results” — when the round is over</List.Item>
+                                        <List.Item>“Bob and Carol”, “everyone made it”, “all except Alice” — who missed</List.Item>
+                                        <List.Item>“yes” — confirm and start the next round</List.Item>
+                                    </List>
+                                </div>
+                            </Stack>
+                        ) : (
+                            <Text color="dimmed" size="sm">
+                                Off. Turn it on to control rounds with your voice.
+                            </Text>
+                        )}
                     </SectionCard>
                 </Stack>
 

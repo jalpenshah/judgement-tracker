@@ -1,0 +1,46 @@
+.voice-panel.is-active {
+  border-color: var(--mantine-color-orange-6);
+}
+
+.voice-indicator {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  flex: none;
+  border-radius: 50%;
+  background: var(--mantine-color-orange-6);
+  color: white;
+}
+
+.voice-indicator.is-listening::after {
+  content: '';
+  position: absolute;
+  inset: -4px;
+  border: 2px solid var(--mantine-color-orange-6);
+  border-radius: 50%;
+  animation: voice-pulse 1.4s ease-out infinite;
+}
+
+.voice-indicator.is-speaking {
+  background: var(--mantine-color-teal-6);
+}
+
+@keyframes voice-pulse {
+  from {
+    transform: scale(0.9);
+    opacity: 0.9;
+  }
+  to {
+    transform: scale(1.35);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .voice-indicator.is-listening::after {
+    animation: none;
+  }
+}

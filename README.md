@@ -8,6 +8,15 @@ No Trump is disabled by default. Enable it under Setup > Trumps to include
 rounds with no trump suit, and use the arrows or drag handle to set its place
 in the rotation. Existing saved trump selections remain unchanged.
 
+## Voice control
+
+Voice control is off by default. Enable it under Setup > Voice control (Chrome,
+Edge or Safari). During a game, tap **Start** once and put the phone down: the
+app announces each round, asks every player for their bid, locks the screen
+while cards are played, then listens for "results", asks who missed and starts
+the next round when you say "yes". Say "undo", "repeat", "status" or
+"stop listening" at any time. The screen is kept awake while voice control is on.
+
 ## Available Scripts
 
 In the project directory, you can run:

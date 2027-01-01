@@ -4,11 +4,14 @@ import './index.css';
 import { Carousel } from '@mantine/carousel';
 import { useMediaQuery } from '@mantine/hooks';
 import { ActionIcon, Avatar, Badge, Button, Card, Group, Modal, Switch, Text, Title, Tooltip, useMantineTheme } from '@mantine/core';
-import { UilStopCircle, UilCheckCircle, UilTimesCircle, UilPlay, UilLock, UilInfoCircle, UilTimes, UilArrowRight } from '@iconscout/react-unicons';
+import { UilStopCircle, UilCheckCircle, UilTimesCircle, UilPlay, UilLock, UilInfoCircle, UilTimes, UilArrowRight, UilMicrophone } from '@iconscout/react-unicons';
 import { useGameContent } from '../../contexts/GameContext';
 import LockScreen from '../../components/LockScreen';
 import TrumpIcon from '../../components/TrumpIcon';
 import usePersistentState from '../../hooks/usePersistentState';
+import VoicePanel from '../../components/VoicePanel';
+import useVoiceGame from '../../voice/useVoiceGame';
+import { isVoiceSupported } from '../../voice/useSpeech';
 
 const defaultUi = { gameNo: null, locked: false, resultOpen: false, slide: 0 };
 const normalizeUi = (stored) => ({ ...defaultUi, ...(stored && typeof stored === 'object' ? stored : {}) });
@@ -29,7 +32,7 @@ const Game = () => {
     const navigate = useNavigate();
     const theme = useMantineTheme();
     const isMobile = useMediaQuery(`(max-width: ${theme.breakpoints.sm})`);
-    const { play, setPlay, newGame } = useGameContent();
+    const { setup, play, setPlay, newGame } = useGameContent();
     const [gameInfoModal, setGameInfoModal] = useState(false);
     const [endGameModal, setEndGameModal] = useState(false);
     const emblaRef = useRef(null);
@@ -109,6 +112,36 @@ const Game = () => {
     };
 
     const players = Object.keys(play.currentGame);
+
+    const voiceAvailable = setup.voiceEnabled && isVoiceSupported();
+    const voice = useVoiceGame({
+        lang: setup.voiceLang,
+        speakPrompts: setup.voiceSpeak,
+        play,
+        resultsOpen: openEnterScoreModal,
+        locked: openLockModal,
+        actions: {
+            setBid: (player, hands) => updateCurrentGamePlayer(player, { hands, judged: true }),
+            clearBid: (player) => updateCurrentGamePlayer(player, { hands: 0, judged: false }),
+            setMissed: (missed) =>
+                setPlay((prev) => ({
+                    ...prev,
+                    currentGame: Object.fromEntries(Object.entries(prev.currentGame).map(([player, stats]) => [player, { ...stats, won: !missed.includes(player) }])),
+                })),
+            openResults: () => updateUi({ resultOpen: true, locked: false }),
+            closeResults: () => updateUi({ resultOpen: false }),
+            lock: () => updateUi({ locked: true }),
+            nextRound: initiateNextGame,
+            focusPlayer: (player) => {
+                const index = players.indexOf(player);
+                if (index >= 0) {
+                    emblaRef.current?.scrollTo(index);
+                }
+            },
+        },
+    });
+    const voiceHint = voiceAvailable && voice.active && voice.message;
+
     const bids = [...Array(play.currentNoOfCards + 1)].map((e, i) => play.currentNoOfCards - i);
 
     return (
@@ -140,6 +173,8 @@ const Game = () => {
                     <Stat label="Bids" value={`${currentSum} / ${play.currentNoOfCards}`} danger={!canPlay} />
                 </div>
             </Card>
+
+            {voiceAvailable && <VoicePanel voice={voice} />}
 
             <div className="bid-strip" role="list" aria-label="Bids">
                 {players.map((player, index) => {
@@ -297,6 +332,12 @@ const Game = () => {
                         <Text fw={700} fz="xl" ta="center">
                             Round {play.currentGameNo} in play
                         </Text>
+                        {voiceHint && (
+                            <Group spacing={6} noWrap position="center" className="voice-hint">
+                                <UilMicrophone size={16} />
+                                <Text size="sm">Say “results” when the round is over</Text>
+                            </Group>
+                        )}
                         <Button size="lg" leftIcon={<UilPlay size={18} />} disabled={!canPlay} onClick={openResults}>
                             Enter results
                         </Button>
@@ -311,6 +352,12 @@ const Game = () => {
                 <Text size="sm" color="dimmed" mb="sm">
                     Switch off anyone who missed their bid.
                 </Text>
+                {voiceHint && (
+                    <Group spacing={6} noWrap className="voice-hint" mb="sm">
+                        <UilMicrophone size={16} />
+                        <Text size="sm">{voice.message}</Text>
+                    </Group>
+                )}
                 {players.map((player) => {
                     const won = play.currentGame[player].won;
                     return (
