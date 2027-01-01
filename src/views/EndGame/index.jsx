@@ -42,29 +42,31 @@ const EndGame = () => {
       );
       filterGames.forEach((game) => {
         Object.keys(game).forEach((plyr) => {
+          // Older saved games may hold scores as strings; coerce so totals don't concatenate
+          const score = Number(game[plyr].score) || 0;
           if (consolidatedRecord[plyr]) {
             consolidatedRecord[plyr] = {
               player: plyr,
-              score: consolidatedRecord[plyr].score + game[plyr].score,
+              score: consolidatedRecord[plyr].score + score,
               winCount:
                 consolidatedRecord[plyr].winCount + (game[plyr].won ? 1 : 0),
               loseCount:
                 consolidatedRecord[plyr].loseCount + (!game[plyr].won ? 1 : 0),
               winScore:
                 consolidatedRecord[plyr].winScore +
-                (game[plyr].won ? game[plyr].score : 0),
+                (game[plyr].won ? score : 0),
               loseScore:
                 consolidatedRecord[plyr].loseScore +
-                (!game[plyr].won ? game[plyr].score : 0),
+                (!game[plyr].won ? score : 0),
             };
           } else {
             consolidatedRecord[plyr] = {
               player: plyr,
-              score: game[plyr].score,
+              score,
               winCount: game[plyr].won ? 1 : 0,
               loseCount: !game[plyr].won ? 1 : 0,
-              winScore: game[plyr].won ? game[plyr].score : 0,
-              loseScore: !game[plyr].won ? game[plyr].score : 0,
+              winScore: game[plyr].won ? score : 0,
+              loseScore: !game[plyr].won ? score : 0,
             };
           }
         });

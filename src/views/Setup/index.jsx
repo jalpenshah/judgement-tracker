@@ -1,8 +1,10 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import './index.css';
 import { useDisclosure } from '@mantine/hooks';
+import { DragDropContext, Draggable } from 'react-beautiful-dnd';
 import {
   Accordion,
+  ActionIcon,
   Button,
   Input,
   Checkbox,
@@ -19,86 +21,64 @@ import {
   UilCreativeCommonsPd,
   UilTrashAlt,
   UilPrevious,
+  UilDraggabledots,
+  UilAngleUp,
+  UilAngleDown,
 } from '@iconscout/react-unicons';
 import { useGameContent } from '../../contexts/GameContext';
-import {
-  defaultMaxGameSet,
-  defaultNegativeMultiplier,
-  defaultPositiveFormula,
-  defaultTrumps,
-  defaultPacks,
-} from '../../utils/constants';
+import { StrictModeDroppable } from '../../components/Droppable';
 import { NavLink } from 'react-router-dom';
+
+const trumpIcons = {
+  Hearts: UilHeartSign,
+  Spades: UilSpade,
+  Diamonds: UilDiamond,
+  Clubs: UilClub,
+  Cut: UilCreativeCommonsPd,
+};
 
 const Setup = () => {
   const [opened, { open: openModal, close: closeModal }] = useDisclosure(false);
   const { setup, setSetup } = useGameContent();
 
   const [player, setPlayer] = useState('');
-  const [players, setPlayers] = useState([]);
-  const [negativeMultiplier, setNegativeMultiplier] = useState(
-    defaultNegativeMultiplier
-  );
-  const [positiveFormula, setPositiveFormula] = useState(
-    defaultPositiveFormula
-  )
-  const [maxGamesSet, setMaxGamesSet] = useState(defaultMaxGameSet);
-  const [noOfPacks, setNoOfPacks] = useState(defaultPacks);
-  const [trumps, setTrumps] = useState(defaultTrumps);
+  const { players, negativeMultiplier, positiveFormula, maxGamesSet, noOfPacks, trumps, trumpOrder } = setup;
 
-  useEffect(() => {
-    setPlayers(setup.players);
-    setNegativeMultiplier(setup.negativeMultiplier);
-    setPositiveFormula(setup.positiveFormula);
-    setTrumps(setup.trumps);
-    setNoOfPacks(setup.noOfPacks);
-  }, [setup]);
-  useEffect(() => {
-    setSetup({
-      ...setup,
-      players: [...players],
-    });
-  }, [players, setSetup, setup]);
-  useEffect(() => {
-    setSetup({
-      ...setup,
-      negativeMultiplier: negativeMultiplier,
-    });
-  }, [negativeMultiplier, setSetup, setup]);
-  useEffect(() => {
-    setSetup({
-      ...setup,
-      positiveFormula: positiveFormula,
-    });
-  }, [positiveFormula, setSetup, setup]);
-  useEffect(() => {
-    setSetup({
-      ...setup,
-      noOfPacks: noOfPacks,
-    });
-  }, [noOfPacks, setSetup, setup]);
-  useEffect(() => {
-    setSetup({
-      ...setup,
-      trumps: trumps,
-    });
-  }, [trumps, setSetup, setup]);
-  useEffect(() => {
-    setSetup({
-      ...setup,
-      maxGamesSet: maxGamesSet,
-    });
-  }, [maxGamesSet, setSetup, setup]);
+  // Functional updates so several quick edits never overwrite each other with a stale setup
+  const updateSetup = (changes) => setSetup((prev) => ({ ...prev, ...changes }));
+  const setPlayers = (value) => updateSetup({ players: value });
+  const setNegativeMultiplier = (value) => updateSetup({ negativeMultiplier: value });
+  const setPositiveFormula = (value) => updateSetup({ positiveFormula: value });
+  const setMaxGamesSet = (value) => updateSetup({ maxGamesSet: value });
+  const setNoOfPacks = (value) => updateSetup({ noOfPacks: value });
 
+  // Selected trumps are always kept in the user's chosen order
   const updateTrump = (selectedTrump, checked) => {
-    if (!checked) {
-      setTrumps(trumps.filter((trump) => trump !== selectedTrump));
-    } else {
-      setTrumps(
-        defaultTrumps.filter(
-          (trump) => trumps.includes(trump) || trump === selectedTrump
-        )
-      );
+    setSetup((prev) => ({
+      ...prev,
+      trumps: prev.trumpOrder.filter((trump) =>
+        trump === selectedTrump ? checked : prev.trumps.includes(trump)
+      ),
+    }));
+  };
+  const moveTrump = (fromIndex, toIndex) => {
+    setSetup((prev) => {
+      if (toIndex < 0 || toIndex >= prev.trumpOrder.length || fromIndex === toIndex) {
+        return prev;
+      }
+      const order = [...prev.trumpOrder];
+      const [moved] = order.splice(fromIndex, 1);
+      order.splice(toIndex, 0, moved);
+      return {
+        ...prev,
+        trumpOrder: order,
+        trumps: order.filter((trump) => prev.trumps.includes(trump)),
+      };
+    });
+  };
+  const onTrumpDragEnd = (result) => {
+    if (result.destination) {
+      moveTrump(result.source.index, result.destination.index);
     }
   };
   const addPlayer = () => {
@@ -206,6 +186,7 @@ const Setup = () => {
               className="margin-vertical"
               value={noOfPacks}
               onChange={(e) =>
+                /^[0-9]{0,2}$/.test(e.target.value) &&
                 setNoOfPacks(e.target.value)
               }
             />
@@ -215,58 +196,65 @@ const Setup = () => {
           <Accordion.Control>Trumps</Accordion.Control>
           <Accordion.Panel>
             <Notification title="Info">
-              Rounds will be generated for the selected trumps
+              Rounds will be generated for the selected trumps, in the order
+              shown. Drag a trump or use the arrows to change the order.
             </Notification>
-            <Checkbox
-              icon={UilHeartSign}
-              className="margin-vertical"
-              size="md"
-              label="Hearts"
-              checked={setup?.trumps?.includes('Hearts')}
-              onChange={(e) =>
-                updateTrump(e.target.labels[0].innerHTML, e.target.checked)
-              }
-            />
-            <Checkbox
-              icon={UilSpade}
-              className="margin-vertical"
-              size="md"
-              label="Spades"
-              checked={setup?.trumps?.includes('Spades')}
-              onChange={(e) =>
-                updateTrump(e.target.labels[0].innerHTML, e.target.checked)
-              }
-            />
-            <Checkbox
-              icon={UilDiamond}
-              className="margin-vertical"
-              size="md"
-              label="Diamonds"
-              checked={setup?.trumps?.includes('Diamonds')}
-              onChange={(e) =>
-                updateTrump(e.target.labels[0].innerHTML, e.target.checked)
-              }
-            />
-            <Checkbox
-              icon={UilClub}
-              className="margin-vertical"
-              size="md"
-              label="Clubs"
-              checked={setup?.trumps?.includes('Clubs')}
-              onChange={(e) =>
-                updateTrump(e.target.labels[0].innerHTML, e.target.checked)
-              }
-            />
-            <Checkbox
-              icon={UilCreativeCommonsPd}
-              className="margin-vertical"
-              size="md"
-              label="Cut"
-              checked={setup?.trumps?.includes('Cut')}
-              onChange={(e) =>
-                updateTrump(e.target.labels[0].innerHTML, e.target.checked)
-              }
-            />
+            <DragDropContext onDragEnd={onTrumpDragEnd}>
+              <StrictModeDroppable droppableId="trumps">
+                {(provided) => (
+                  <div
+                    className="margin-vertical"
+                    ref={provided.innerRef}
+                    {...provided.droppableProps}
+                  >
+                    {trumpOrder.map((trump, index) => {
+                      return (
+                        <Draggable key={trump} draggableId={trump} index={index}>
+                          {(provided) => (
+                            <div
+                              className="trump-row"
+                              ref={provided.innerRef}
+                              {...provided.draggableProps}
+                            >
+                              <span
+                                className="trump-handle"
+                                aria-label={`Drag ${trump}`}
+                                {...provided.dragHandleProps}
+                              >
+                                <UilDraggabledots />
+                              </span>
+                              <Checkbox
+                                icon={trumpIcons[trump]}
+                                label={trump}
+                                checked={trumps.includes(trump)}
+                                onChange={(e) =>
+                                  updateTrump(trump, e.currentTarget.checked)
+                                }
+                              />
+                              <ActionIcon
+                                aria-label={`Move ${trump} up`}
+                                disabled={index === 0}
+                                onClick={() => moveTrump(index, index - 1)}
+                              >
+                                <UilAngleUp />
+                              </ActionIcon>
+                              <ActionIcon
+                                aria-label={`Move ${trump} down`}
+                                disabled={index === trumpOrder.length - 1}
+                                onClick={() => moveTrump(index, index + 1)}
+                              >
+                                <UilAngleDown />
+                              </ActionIcon>
+                            </div>
+                          )}
+                        </Draggable>
+                      );
+                    })}
+                    {provided.placeholder}
+                  </div>
+                )}
+              </StrictModeDroppable>
+            </DragDropContext>
           </Accordion.Panel>
         </Accordion.Item>
         <Accordion.Item value="negative-score">

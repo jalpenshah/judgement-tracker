@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import './index.css';
 import { Carousel } from '@mantine/carousel';
@@ -13,21 +13,37 @@ import CutTrump from '../../assets/images/cut.png';
 import { useGameContent } from '../../contexts/GameContext';
 import { getRandomColorBasedOnTheme } from '../../utils/colors';
 import LockScreen from '../../components/LockScreen';
+import usePersistentState from '../../hooks/usePersistentState';
+
+const defaultUi = { gameNo: null, locked: false, resultOpen: false, slide: 0 };
+const normalizeUi = (stored) => ({ ...defaultUi, ...(stored && typeof stored === 'object' ? stored : {}) });
+const randomGradient = (colorScheme) => `linear-gradient(135deg,${getRandomColorBasedOnTheme(colorScheme)} 0%,${getRandomColorBasedOnTheme(colorScheme)} 100%)`;
 
 const Game = () => {
     const navigate = useNavigate();
     const theme = useMantineTheme();
     const { play, setPlay, newGame } = useGameContent();
-    const [lastPlayerCompulsory, setLastPlayerCompulsory] = useState();
     const [gameInfoModal, setGameInfoModal] = useState(false);
-    const [openEnterScoreModal, setOpenEnterScoreModal] = useState(false);
-    const [openLockModal, setOpenLockModal] = useState(false);
     const [endGameModal, setEndGameModal] = useState(false);
-    const [currentSum, setCurrentSum] = useState();
-    const [backgroundColor, setBackgroundColor] = useState(`linear-gradient(135deg,${getRandomColorBasedOnTheme} 0%,${getRandomColorBasedOnTheme} 100%)`);
+    const [backgroundColor, setBackgroundColor] = useState(() => randomGradient(theme.colorScheme));
+    const emblaRef = useRef(null);
+
+    // Lock screen, result dialog and carousel position are persisted per round, so switching apps
+    // (which can make mobile browsers reload the page) doesn't reveal locked bids or lose progress.
+    const [storedUi, setStoredUi] = usePersistentState('gameUi', normalizeUi);
+    const ui = storedUi.gameNo === play.currentGameNo ? storedUi : defaultUi;
+    const updateUi = useCallback(
+        (patch) => setStoredUi((prev) => ({ ...(prev.gameNo === play.currentGameNo ? prev : defaultUi), ...patch, gameNo: play.currentGameNo })),
+        [setStoredUi, play.currentGameNo]
+    );
+    const openLockModal = ui.locked;
+    const openEnterScoreModal = ui.resultOpen;
+    const setOpenLockModal = (locked) => updateUi({ locked });
+    const setOpenEnterScoreModal = (resultOpen) => updateUi({ resultOpen });
+
     useEffect(() => {
-        setBackgroundColor(`linear-gradient(135deg,${getRandomColorBasedOnTheme(theme.colorScheme)} 0%,${getRandomColorBasedOnTheme(theme.colorScheme)} 100%)`);
-    }, [theme]);
+        setBackgroundColor(randomGradient(theme.colorScheme));
+    }, [theme.colorScheme]);
 
     useEffect(() => {
         if (play.players.length === 0) {
@@ -35,53 +51,45 @@ const Game = () => {
         }
     }, [play, navigate]);
 
-    useEffect(() => {
-        const currentSum = Object.values(play.currentGame).reduce((sum, playerStats) => sum + playerStats.hands, 0);
-        if (typeof currentSum === 'number') {
-            setCurrentSum(currentSum);
-            setLastPlayerCompulsory(play.currentNoOfCards - currentSum);
-        }
-    }, [play.currentNoOfCards, play.currentGame]);
+    const currentSum = Object.values(play.currentGame).reduce((sum, playerStats) => sum + playerStats.hands, 0);
+    // The last player may not call the number of hands that makes the total equal to the cards dealt,
+    // so only the other players' calls count towards the restricted value.
+    const othersSum = Object.entries(play.currentGame).reduce((sum, [player, playerStats]) => (player === play.currentLastPlayer ? sum : sum + playerStats.hands), 0);
+    const lastPlayerCompulsory = play.currentNoOfCards - othersSum;
 
     const initiateNextGame = () => {
+        // The dialog stays on screen while it animates out; ignore extra taps once the round has moved on
+        if (!openEnterScoreModal) {
+            return;
+        }
         setOpenEnterScoreModal(false);
         setGameInfoModal(false);
-        newGame();
+        newGame(play.currentGameNo);
+    };
+
+    const updateCurrentGamePlayer = (player, changes) => {
+        setPlay((prev) => {
+            if (!prev.currentGame[player]) {
+                return prev;
+            }
+            return {
+                ...prev,
+                currentGame: {
+                    ...prev.currentGame,
+                    [player]: { ...prev.currentGame[player], ...changes },
+                },
+            };
+        });
     };
 
     const selectHandForPlayer = (hands, player) => {
-        if (document) {
-            // Auto moving to next slide when answer is selected
-            const ctrl = document.getElementsByClassName('mantine-Carousel-controls');
-            const nextCrslBtn = ctrl && ctrl.length !== 0 && ctrl[0]?.childNodes && ctrl[0]?.childNodes.length === 2 ? ctrl[0]?.childNodes[1] : null;
-            if (nextCrslBtn) {
-                nextCrslBtn.click();
-            }
-        }
-        setPlay({
-            ...play,
-            currentGame: {
-                ...play.currentGame,
-                [player]: {
-                    ...play.currentGame[player],
-                    hands: hands,
-                    judged: true,
-                },
-            },
-        });
+        // Auto move to the next player once a call is selected
+        emblaRef.current?.scrollNext();
+        updateCurrentGamePlayer(player, { hands, judged: true });
     };
 
     const updateWinStat = (player, won) => {
-        setPlay({
-            ...play,
-            currentGame: {
-                ...play.currentGame,
-                [player]: {
-                    ...play.currentGame[player],
-                    won: won,
-                },
-            },
-        });
+        updateCurrentGamePlayer(player, { won });
     };
 
     const showCardFromName = (trump, size) => {
@@ -134,7 +142,18 @@ const Game = () => {
             </Flex>
             <div>
                 {play && play.players.length > 0 && (
-                    <Carousel slideSize="70%" slideGap="xs" controlsOffset="sm" loop={true} withControls={true} withIndicators>
+                    <Carousel
+                        key={play.currentGameNo}
+                        slideSize="70%"
+                        slideGap="xs"
+                        controlsOffset="sm"
+                        loop={true}
+                        withControls={true}
+                        withIndicators
+                        initialSlide={ui.slide}
+                        getEmblaApi={(embla) => (emblaRef.current = embla)}
+                        onSlideChange={(slide) => updateUi({ slide })}
+                    >
                         {Object.keys(play.currentGame).map((player, index) => {
                             const playerStats = play.currentGame[player];
                             const lastPlayer = play.currentLastPlayer;

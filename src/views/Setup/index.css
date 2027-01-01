@@ -2,3 +2,26 @@
     font-size: 1.5rem;
     font-weight: 400;
 }
+
+.trump-row {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.4rem 0;
+}
+
+.trump-row .mantine-Checkbox-root {
+    flex: 1;
+    min-width: 0;
+}
+
+.trump-row .mantine-Checkbox-label {
+    white-space: nowrap;
+}
+
+.trump-handle {
+    display: flex;
+    align-items: center;
+    cursor: grab;
+    touch-action: none;
+}

@@ -1,35 +1,39 @@
-import { useRef, useCallback } from 'react';
+import { useRef, useCallback, useEffect } from 'react';
 import ReactCanvasConfetti from "react-canvas-confetti";
 
+const randomInRange = (min, max) => {
+    return Math.random() * (max - min) + min;
+}
+function getAnimationSettings(originXA, originXB) {
+    return {
+        startVelocity: 10,
+        spread: 250,
+        ticks: 60,
+        zIndex: 2,
+        gravity: 1,
+        particleCount: 30,
+        origin: {
+            x: randomInRange(originXA, originXB),
+            y: Math.random() - 0.2
+        }
+    };
+}
 const Celebrate = () => {
-    const randomInRange = (min, max) => {
-        return Math.random() * (max - min) + min;
-    }
-    function getAnimationSettings(originXA, originXB) {
-        return {
-            startVelocity: 10,
-            spread: 250,
-            ticks: 60,
-            zIndex: 2,
-            gravity: 1,
-            particleCount: 30,
-            origin: {
-                x: randomInRange(originXA, originXB),
-                y: Math.random() - 0.2
-            }
-        };
-    }
     const refAnimationInstance = useRef(null);
     const getInstance = useCallback((instance) => {
         refAnimationInstance.current = instance;
     }, []);
     const nextTickAnimation = useCallback(() => {
-        if (refAnimationInstance.current) {
+        // Skip while the app is in the background, otherwise bursts pile up and all play at once on return
+        if (refAnimationInstance.current && document.visibilityState === 'visible') {
             refAnimationInstance.current(getAnimationSettings(0.1, 0.3));
             refAnimationInstance.current(getAnimationSettings(0.7, 0.9));
         }
     }, []);
-    setInterval(nextTickAnimation, 1000);
+    useEffect(() => {
+        const interval = setInterval(nextTickAnimation, 1000);
+        return () => clearInterval(interval);
+    }, [nextTickAnimation]);
     const canvasStyles = {
         position: "absolute",
         pointerEvents: "none",

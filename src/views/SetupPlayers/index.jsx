@@ -7,38 +7,26 @@ import './index.css';
 import { useDisclosure } from '@mantine/hooks';
 import { Text, Button, Input, Modal, Notification, Table, Alert } from '@mantine/core';
 import { UilPlusCircle, UilAlignCenterV, UilTrashAlt, UilPlayCircle, UilExclamationTriangle } from '@iconscout/react-unicons';
-import { useGameContent } from "../../contexts/GameContext";
+import { useGameContent, isGameInProgress } from "../../contexts/GameContext";
 import { defaultTrumps } from '../../utils/constants';
 
 const SetupPlayers = () => {
     const [opened, { open: openModal, close: closeModal }] = useDisclosure(false);
     const navigate = useNavigate();
-    const { setup, play, setPlay, newGame } = useGameContent()
+    const { setup, play, setPlay, startGame } = useGameContent()
+    const gameInProgress = isGameInProgress(play)
 
     const [valid, setValid] = useState(true)
-    const [allTrumps, setAllTrumps] = useState(true)
+    const allTrumps = setup.trumps.length === defaultTrumps.length
+    const defaultTrumpOrder = setup.trumps.join() === defaultTrumps.join()
 
     const [player, setPlayer] = useState('')
-    const [players, setPlayers] = useState()
+    // Restore the line-up being built if the page was reloaded (e.g. after switching apps on mobile)
+    const [players, setPlayers] = useState(() => (!gameInProgress && play.players.length > 0 ? play.players : setup.players))
 
     useEffect(() => {
-        if (setup) {
-            setPlayers(setup.players)
-            setPlay({
-                ...play,
-                maxGamesSet: setup.maxGamesSet
-            })
-            setAllTrumps(setup.trumps.length === defaultTrumps.length)
-        }
-    }, [setup])
-
-    useEffect(() => {
-        const newPlay = {
-            ...play,
-            players: players
-        }
-        players && setPlay(newPlay)
-        // eslint-disable-next-line
+        // Keep the draft line-up saved, but never touch the players of a game that is already running
+        setPlay((prev) => (isGameInProgress(prev) ? prev : { ...prev, players }))
     }, [players, setPlay])
 
     const addPlayer = () => {
@@ -55,8 +43,9 @@ const SetupPlayers = () => {
     const playGame = () => {
         if (players.length > 2) {
             setValid(true)
-            newGame()
-            navigate('/game')
+            startGame(players)
+            // Replace so the back button from the game doesn't land on this screen again
+            navigate('/game', { replace: true })
         } else {
             setValid(false)
         }
@@ -88,14 +77,16 @@ const SetupPlayers = () => {
 
             <Alert className='margin-vertical' variant="light" color="blue" title="Note">
                 <Text><li>Playing with {setup.noOfPacks} pack of cards</li></Text>
-                {!allTrumps && <div><li>
-                    You have selected only below trumps to play the game! Go to Setup page, if you wish to update!
+                {!defaultTrumpOrder && <div><li>
+                    {allTrumps
+                        ? 'Trumps will be played in the below order! Go to Setup page, if you wish to update!'
+                        : 'You have selected only below trumps to play the game, in this order! Go to Setup page, if you wish to update!'}
                     <div style={{ fontWeight: 600 }}><GradientText>{setup.trumps.join(', ')}</GradientText></div>
                 </li></div>
                 }
             </Alert>
             <Button variant='light' leftIcon={<UilPlusCircle />} onClick={openModal}>Player</Button>
-            {play.players && play.players.length > 0 &&
+            {players.length > 0 &&
                 <DragDropContext onDragEnd={onDragEnd}>
                     <StrictModeDroppable droppableId="Table">
                         {provided => (
@@ -108,7 +99,7 @@ const SetupPlayers = () => {
                                     </tr>
                                 </thead>
                                 <tbody>{
-                                    play.players.map((player, index) => (
+                                    players.map((player, index) => (
                                         <Draggable
                                             key={player}
                                             draggableId={player}
@@ -143,7 +134,7 @@ const SetupPlayers = () => {
             </Modal>
 
             {
-                play.players && play.players.length > 0 &&
+                players.length > 0 &&
                 <Button variant='light' leftIcon={<UilPlayCircle />} onClick={() => playGame()} className='play-game-btn margin-vertical-4'>Play</Button>
             }
 

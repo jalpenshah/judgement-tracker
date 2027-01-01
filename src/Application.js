@@ -1,8 +1,9 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import { MantineProvider } from '@mantine/core';
 import { GameProvider } from './contexts/GameContext';
 import { themes } from './utils/constants';
+import usePersistentState from './hooks/usePersistentState';
 import MobileContainer from './layouts/MobileContainer';
 import Header from './layouts/Header';
 import Content from './layouts/Content';
@@ -18,8 +19,10 @@ const resolver = () => ({
   },
 });
 
+const normalizeTheme = (stored) => (stored === themes.light ? themes.light : themes.dark);
+
 const Application = () => {
-  const [theme, setTheme] = useState(themes.dark);
+  const [theme, setTheme] = usePersistentState('theme', normalizeTheme);
   return (
     <MantineProvider
       withGlobalStyles
